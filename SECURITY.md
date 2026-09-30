@@ -9,13 +9,13 @@ When an issue has a security impact in regular use cases that should be stable, 
 
 ## Reporting an Issue
 
-Please report possible issues by email to: [jpmvo@outlook.com](mailto:jpmvo@outlook.com?subject=[SPATA]%20Security%20Issue)  
+Please report possible issues by email to: [jpmvo@outlook.com](mailto:jpmvo@outlook.com?subject=[SPATA]%20Issue%20Report)  
 The report should include the following information:
 
-1. A short description of the issue.
-2. A detailed description of the use case.
+1. A short summary of the issue.
+2. A detailed description of the affected use case.
 3. A detailed description of the security impact.
 4. A minimal reproducible example code.
 
 If the issue is confirmed, a security patch will be released as soon as possible.  
-If you request it, you will be credited for finding and reporting the issue.  
+If you request it, you will be credited for your report.  

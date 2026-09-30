@@ -15,15 +15,17 @@ class Card:
     CONFIG_I_NAME_DEFAULT = "Card"
     CONFIG_I_NAME_LENGTH = 100
 
-    CONFIG_F_NAME_DEFAULT = "F"
+    CONFIG_F_NAME_DEFAULT = "f"
     CONFIG_F_NAME_LENGTH = 20
 
+    # ------------------------------
+
     KEY_I_TIMESTAMP = "timestamp"
-    KEY_I_INIT = "init"
+    # KEY_I_INIT = "init"
     KEY_I_NAME = "name"
     KEY_I_GRANULARITY = "granularity"
-    KEY_I_STORE_DTYPE = "optimized_dtype"
-    KEY_I_SAFE_DTYPE = "safe_dtype"
+    KEY_I_STORE_DTYPE = "dtype_optimized"
+    KEY_I_SAFE_DTYPE = "dtype_safe"
     KEY_I_COUNT_F = "n_features"
     KEY_I_COUNT_P = "n_projections"
     KEY_I_COUNT_X = "n_inverses"
@@ -34,8 +36,8 @@ class Card:
     KEY_F_TYPE = "type"
     KEY_F_DTYPE = "dtype"
     KEY_F_COUNT_P = "n_projections"
-    KEY_F_MIN_P = "min_projection"
-    KEY_F_MAX_P = "max_projection"
+    KEY_F_MIN_P = "projection_min"
+    KEY_F_MAX_P = "projection_max"
 
     KEY_P_BIN_MIN = "bin_min"
     KEY_P_BIN_MAX = "bin_max"
@@ -44,15 +46,17 @@ class Card:
 
     KEY_R_COUNT_X = "n_inverses"
 
-    VAL_I_INIT_BYCLONE = "clone"
-    VAL_I_INIT_BYDICT = "dict"
-    VAL_I_INIT_BYX = "input"
+    # ------------------------------
 
-    VALS_I_INIT = (
-        VAL_I_INIT_BYCLONE,
-        VAL_I_INIT_BYDICT,
-        VAL_I_INIT_BYX,
-    )
+    # VAL_I_INIT_BYCLONE = "clone"
+    # VAL_I_INIT_BYDICT = "dict"
+    # VAL_I_INIT_BYX = "input"
+
+    # VALS_I_INIT = (
+    #     VAL_I_INIT_BYCLONE,
+    #     VAL_I_INIT_BYDICT,
+    #     VAL_I_INIT_BYX,
+    # )
 
     VAL_F_INIT_CONFIGURED = "configured"
     VAL_F_INIT_INFERRED = "inferred"
@@ -74,17 +78,7 @@ class Card:
         VAL_F_TYPE_CATEGORICAL,
     )
 
-    VAL_F_DTYPE_CONTINUOUS = float
-    VAL_F_DTYPE_DISCRETE = int
-    VAL_F_DTYPE_BOOLEAN = int
-    VAL_F_DTYPE_CATEGORICAL = int
-
-    VALS_F_DTYPE = (
-        VAL_F_DTYPE_CONTINUOUS,
-        VAL_F_DTYPE_DISCRETE,
-        VAL_F_DTYPE_BOOLEAN,
-        VAL_F_DTYPE_CATEGORICAL,
-    )
+    # ------------------------------
 
     BIN_1 = 1
     BIN_2 = 2
@@ -99,6 +93,8 @@ class Card:
     BINS_ASC = (BIN_1, BIN_2, BIN_3, BIN_4, BIN_5, BIN_6, BIN_7, BIN_8, BIN_9)
     BINS_DESC = (BIN_9, BIN_8, BIN_7, BIN_6, BIN_5, BIN_4, BIN_3, BIN_2, BIN_1)
 
+    # ------------------------------
+
     def __init__(
         self,
         X,
@@ -106,9 +102,9 @@ class Card:
         name=None,
         fnames=None,
         fdtypes=None,
+        keep_base=None,
         random_state=None,
         n_jobs=None,
-        base=None,
     ):
         self.info = {self.KEY_I_TIMESTAMP: int(time.time())}
 
@@ -152,14 +148,14 @@ class Card:
                     + "  in the (n_features, ) shape, where n_features matches the 'fnames' argument"
                 )
 
-        if base is None:
-            keep_inverses = False
+        if keep_base is None:
+            keep_base = False
 
         else:
             try:
-                keep_inverses = bool(base)
+                keep_base = bool(keep_base)
             except Exception as e:
-                raise TypeError("The 'base' argument must be a boolean") from e
+                raise TypeError("The 'keep_base' argument must be a boolean") from e
 
         try:
             self.random_state = np.random.default_rng(random_state)
@@ -185,7 +181,7 @@ class Card:
         # ------------------------------
 
         if isinstance(X, Card):
-            self.info[self.KEY_I_INIT] = self.VAL_I_INIT_BYCLONE
+            # self.info[self.KEY_I_INIT] = self.VAL_I_INIT_BYCLONE
 
             self.__init_from_dict(
                 X.info,
@@ -196,36 +192,60 @@ class Card:
                 name,
                 fnames,
                 fdtypes,
+                keep_base,
+                X.base if hasattr(X, "base") else None,
             )
 
-        elif isinstance(X, dict):
-            self.info[self.KEY_I_INIT] = self.VAL_I_INIT_BYDICT
+        elif isinstance(X, dict) and "type" in X and X["type"] == "spata":
+            # self.info[self.KEY_I_INIT] = self.VAL_I_INIT_BYDICT
 
-            X["features"] = {int(j): jdict for j, jdict in X["features"].items()}
+            try:
+                X_info = X["info"]
+            except Exception as e:
+                raise ValueError("The 'info' attribute is missing") from e
 
-            X["projections"] = {
-                int(j): {int(p): pdict for p, pdict in jpdict.items()}
-                for j, jpdict in X["projections"].items()
-            }
+            try:
+                X_features = {int(j): jdict for j, jdict in X["features"].items()}
+            except Exception as e:
+                raise ValueError(
+                    "The 'features' attribute must contain integer-only feature indices"
+                ) from e
 
-            X["regions"] = {
-                tuple(int(val) for val in str(r)[1:-1].split(",")): rdict
-                for r, rdict in X["regions"].items()
-            }
+            try:
+                X_projections = {
+                    int(j): {int(p): pdict for p, pdict in jpdict.items()}
+                    for j, jpdict in X["projections"].items()
+                }
+            except Exception as e:
+                raise ValueError(
+                    "The 'projections' attribute must contain integer-only feature indices and projection indices"
+                ) from e
+
+            try:
+                X_regions = {
+                    tuple(int(val) for val in str(r)[1:-1].split(",")): rdict
+                    for r, rdict in X["regions"].items()
+                }
+            except Exception as e:
+                raise ValueError(
+                    "The 'regions' attribute must contain tuples of integer-only projection indices"
+                ) from e
 
             self.__init_from_dict(
-                X["info"],
-                X["features"],
-                X["projections"],
-                X["regions"],
+                X_info,
+                X_features,
+                X_projections,
+                X_regions,
                 granularity,
                 name,
                 fnames,
                 fdtypes,
+                keep_base,
+                None,
             )
 
         else:
-            self.info[self.KEY_I_INIT] = self.VAL_I_INIT_BYX
+            # self.info[self.KEY_I_INIT] = self.VAL_I_INIT_BYX
 
             self.__init_from_input(
                 X,
@@ -233,7 +253,7 @@ class Card:
                 name,
                 fnames,
                 fdtypes,
-                keep_inverses,
+                keep_base,
             )
 
         # ------------------------------
@@ -252,32 +272,58 @@ class Card:
         if not isinstance(other, self.__class__):
             return False
 
-        if self.__hexdigest() != other.__hexdigest():
+        if self.hexdigest() != other.hexdigest():
             return False
+
+        # if self.info != other.info:
+        #     print("info")
+        #     print(self.info)
+        #     print(other.info)
+
+        # if self.features != other.features:
+        #     print("features")
+
+        # temp1 = json.dumps(self.projections, sort_keys=True).encode("utf-8")
+        # temp2 = json.dumps(other.projections, sort_keys=True).encode("utf-8")
+        # if temp1 != temp2:
+        #     print("projections")
+        #     print(temp1)
+        #     print(temp2)
+
+        # str_regions = {str(r): rdict for r, rdict in self.regions.items()}
+        # other_regions = {str(r): rdict for r, rdict in other.regions.items()}
+
+        # if json.dumps(str_regions, sort_keys=True).encode("utf-8") != json.dumps(
+        #     other_regions, sort_keys=True
+        # ).encode("utf-8"):
+        #     print("regions")
 
         return True
 
-    def __hexdigest(self):
-        if not hasattr(self, "__hxdgst"):
-            from hashlib import sha3_512
+    def hexdigest(self):
+        if not hasattr(self, "__hexdigest"):
+            from hashlib import sha3_256
 
             str_regions = {str(r): rdict for r, rdict in self.regions.items()}
 
-            a = sha3_512()
+            a = sha3_256()
             a.update(json.dumps(self.projections, sort_keys=True).encode("utf-8"))
             a.update(json.dumps(str_regions, sort_keys=True).encode("utf-8"))
 
-            self.__hxdgst = a.hexdigest()
+            self.__hexdigest = a.hexdigest()
 
-        return self.__hxdgst
+        return self.__hexdigest
 
     def save(self, filepath=None):
         res = {
-            "type": "card",
-            "hexdigest": {"card": self.__hexdigest()},
+            "type": "spata",
+            "subtype": "card",
+            # "version": __version__,
+            "hexdigest": self.hexdigest(),
+            "subhexdigest": self.hexdigest(),
             "info": {
                 self.KEY_I_TIMESTAMP: self.info[self.KEY_I_TIMESTAMP],
-                self.KEY_I_INIT: self.info[self.KEY_I_INIT],
+                # self.KEY_I_INIT: self.info[self.KEY_I_INIT],
                 self.KEY_I_NAME: self.info[self.KEY_I_NAME],
                 self.KEY_I_GRANULARITY: self.info[self.KEY_I_GRANULARITY],
                 self.KEY_I_STORE_DTYPE: self.info[self.KEY_I_STORE_DTYPE],
@@ -332,22 +378,22 @@ class Card:
     def convert(
         self,
         X,
-        out_by_feature=False,
-        out_by_tuple=False,
+        return_list=True,
+        return_by_feature=False,
         out_normalized=False,
         out_standardized=False,
     ):
         try:
-            out_by_feature = bool(out_by_feature)
+            return_list = bool(return_list)
         except Exception as e:
-            raise TypeError("The 'out_by_feature' argument must be a boolean") from e
+            raise TypeError("The 'return_list' argument must be a boolean") from e
 
         try:
-            out_by_tuple = bool(out_by_tuple)
+            return_by_feature = bool(return_by_feature)
         except Exception as e:
-            raise TypeError("The 'out_by_tuple' argument must be a boolean") from e
+            raise TypeError("The 'return_by_feature' argument must be a boolean") from e
 
-        if out_by_feature and out_by_tuple:
+        if return_by_feature and return_list:
             raise ValueError(
                 "The 'out_normalized' and 'out_standardized' arguments cannot be True at the same time"
             )
@@ -380,7 +426,7 @@ class Card:
                 + " features than this Card"
             )
 
-        if out_by_feature or out_by_tuple:
+        if return_by_feature or return_list:
             res = []
         else:
             res = np.empty(shape=(nrows, ncols), dtype=self.info[self.KEY_I_SAFE_DTYPE])
@@ -396,12 +442,12 @@ class Card:
                         f"The 'X' argument contains an incompatible numpy dtype in feature {j}"
                     ) from e
 
-            if out_by_feature or out_by_tuple:
+            if return_by_feature or return_list:
                 res.append(self.__convert_feature(Xbycols[j], j))
             else:
                 res[:, j] = self.__convert_feature(Xbycols[j], j)
 
-        if out_by_feature or out_by_tuple:
+        if return_by_feature or return_list:
             if out_normalized:
                 res = [farray / self._scaling for farray in res]
 
@@ -416,49 +462,80 @@ class Card:
             elif out_standardized:
                 res = (res - self._center_projection) / self._scaling
 
-        if out_by_tuple:
-            res = [tuple(p.item() for p in tup) for tup in zip(res)]
+        if return_list:
+            Xiter = np.nditer(tuple(res))
+
+            res = [tuple(p.item() for p in tup) for tup in Xiter]
 
         return res
 
-    def generate(self, regions, quantity=1):
+    def generate(self, regions, quantity=1, realistic=True, return_list=True):
+        try:
+            quantity = int(quantity)
+        except Exception as e:
+            raise TypeError("The 'quantity' argument must be an integer value") from e
+
+        if quantity < 1:
+            raise ValueError("The 'quantity' argument must be 1 or higher")
+
+        try:
+            realistic = bool(realistic)
+        except Exception as e:
+            raise TypeError("The 'realistic' argument must be a boolean") from e
+
         res = []
+
+        usedp = {j: {} for j in self.projections}
 
         if quantity == 1:
             for r in regions:
+                if len(r) > len(self.features):
+                    raise ValueError(
+                        "Generated regions must not have more features than this Card"
+                    )
+
                 ritem = []
 
                 for j, p in enumerate(r):
-                    if self.features[j][self.KEY_F_TYPE] == self.VAL_F_TYPE_CONTINUOUS:
-                        ritem.append(
-                            (
-                                self.projections[j][p][self.KEY_P_BIN_MAX]
-                                + self.projections[j][p][self.KEY_P_BIN_MIN]
-                            )
-                            / 2
+                    if p not in self.projections[j]:
+                        raise ValueError(
+                            "Generated regions must use projections known by this Card"
                         )
 
-                    else:
-                        ritem.append(
-                            round(
-                                (
-                                    self.projections[j][p][self.KEY_P_BIN_MAX]
-                                    + self.projections[j][p][self.KEY_P_BIN_MIN]
-                                )
-                                / 2
-                            )
-                        )
+                    if p not in usedp[j]:
+                        usedp[j][p] = (
+                            self.projections[j][p][self.KEY_P_BIN_MAX]
+                            + self.projections[j][p][self.KEY_P_BIN_MIN]
+                        ) / 2
+
+                        if realistic:
+                            if (
+                                self.features[j][self.KEY_F_TYPE]
+                                != self.VAL_F_TYPE_CONTINUOUS
+                            ):
+                                usedp[j][p] = round(usedp[j][p])
+
+                    ritem.append(usedp[j][p])
 
                 res.append(ritem)
 
         else:
-            usedp = {j: {} for j in self.features}
             splits = quantity + 1
 
             for r in regions:
+                if len(r) > len(self.features):
+                    raise ValueError(
+                        "Generated regions must not have more features than this Card"
+                    )
+
                 rarray = np.empty(shape=(quantity, len(r)), dtype=float)
 
                 for j, p in enumerate(r):
+                    if p not in self.projections[j]:
+                        raise ValueError(
+                            "Generated regions must use projections known by this Card"
+                        )
+
                     if p in usedp[j]:
                         rarray[:, j] = usedp[j][p]
 
@@ -469,13 +546,17 @@ class Card:
                         ) / (splits)
 
                         prevp = self.projections[j][p][self.KEY_P_BIN_MIN]
-                        rarray[:, j] = [prevp + step for _ in range(quantity)]
 
-                        if (
-                            self.features[j][self.KEY_F_TYPE]
-                            == self.VAL_F_TYPE_CONTINUOUS
-                        ):
-                            rarray[:, j].round()
+                        for i in range(quantity):
+                            rarray[i, j] = prevp + step
+                            prevp = rarray[i, j]
+
+                        if realistic:
+                            if (
+                                self.features[j][self.KEY_F_TYPE]
+                                != self.VAL_F_TYPE_CONTINUOUS
+                            ):
+                                rarray[:, j] = np.round(rarray[:, j])
 
                         usedp[j][p] = rarray[:, j]
 
@@ -483,7 +564,7 @@ class Card:
 
         return res
 
-    def permutate(self):
+    def permutate(self, return_list=True, return_by_tuple=False):
         temp = self.info[self.KEY_I_GRANULARITY] - 1
 
         pkeys = [
@@ -491,7 +572,104 @@ class Card:
             for jpdict in self.projections.values()
         ]
 
-        return list(itertools.product(*pkeys))
+        res = list(itertools.product(*pkeys))
+
+        if return_by_tuple:
+            res = [tuple(r) for r in res]
+
+        return res
+
+    # def generate_permutated(
+    #     self, quantity=1, realistic=True, return_list=True, return_by_tuple=False
+    # ):
+    #     try:
+    #         quantity = int(quantity)
+    #     except Exception as e:
+    #         raise TypeError("The 'quantity' argument must be an integer value") from e
+
+    #     if quantity < 1:
+    #         raise ValueError("The 'quantity' argument must be 1 or higher")
+
+    #     try:
+    #         realistic = bool(realistic)
+    #     except Exception as e:
+    #         raise TypeError("The 'realistic' argument must be a boolean") from e
+
+    #     temp = self.info[self.KEY_I_GRANULARITY] - 1
+    #     genp = {j: {} for j in self.projections}
+
+    #     if quantity == 1:
+    #         for j, jpdict in self.projections.items():
+    #             fround = self.features[j][self.KEY_F_TYPE] != self.VAL_F_TYPE_CONTINUOUS
+
+    #             for p in jpdict:
+    #                 if math.floor(math.log10(p)) == temp:
+
+    #                     genp[j][p] = (
+    #                         self.projections[j][p][self.KEY_P_BIN_MAX]
+    #                         + self.projections[j][p][self.KEY_P_BIN_MIN]
+    #                     ) / 2
+
+    #                     if realistic:
+    #                         if fround:
+    #                             genp[j][p] = round(genp[j][p])
+
+    #     else:
+    #         splits = quantity + 1
+
+    #         for j, jpdict in self.projections.items():
+    #             fround = self.features[j][self.KEY_F_TYPE] != self.VAL_F_TYPE_CONTINUOUS
+
+    #             for p in jpdict:
+    #                 if math.floor(math.log10(p)) == temp:
+
+    #                     step = (
+    #                         self.projections[j][p][self.KEY_P_BIN_MAX]
+    #                         - self.projections[j][p][self.KEY_P_BIN_MIN]
+    #                     ) / (splits)
+
+    #                     prevp = self.projections[j][p][self.KEY_P_BIN_MIN]
+
+    #                     parray = np.empty(shape=(quantity,), dtype=float)
+
+    #                     for i in range(quantity):
+    #                         parray[i] = prevp + step
+    #                         prevp = parray[i]
+
+    #                     if realistic:
+    #                         if fround:
+    #                             parray = np.round(parray)
+
+    #                     genp[j][p] = parray
+
+    #     regions = self.permutate()
+    #     res = []
+
+    #     if quantity == 1:
+    #         if return_by_tuple:
+    #             for r in regions:
+    #                 res.append(tuple(genp[j][p] for j, p in enumerate(r)))
+
+    #         else:
+    #             for r in regions:
+    #                 res.append([genp[j][p] for j, p in enumerate(r)])
+
+    #     else:
+    #         if return_by_tuple:
+    #             for r in regions:
+    #                 Xiter = np.nditer(tuple(genp[j][p] for j, p in enumerate(r)))
+
+    #                 for tup in Xiter:
+    #                     res.append(tuple(p.item() for p in tup))
+
+    #         else:
+    #             for r in regions:
+    #                 Xiter = np.nditer(tuple(genp[j][p] for j, p in enumerate(r)))
+
+    #                 for tup in Xiter:
+    #                     res.append([p.item() for p in tup])
+
+    #     return res
 
     def __prepare_info(self, granularity, name, prevgranularity=None, prevname=None):
         if name is None:
@@ -682,6 +860,8 @@ class Card:
         name,
         fnames,
         fdtypes,
+        keep_base,
+        X_base,
     ):
 
         self.__prepare_info(
@@ -718,11 +898,11 @@ class Card:
 
         if fdtypes is None:
             for j, jdict in X_features.items():
-                self.features[j][self.KEY_F_TYPE] = jdict[self.KEY_F_TYPE]
+                self.features[j][self.KEY_F_TYPE] = str(jdict[self.KEY_F_TYPE])
                 self.features[j][self.KEY_F_DTYPE] = np.dtype(
                     jdict[self.KEY_F_DTYPE]
                 ).name
-                self.features[j][self.KEY_F_INIT] = jdict[self.KEY_F_INIT]
+                self.features[j][self.KEY_F_INIT] = str(jdict[self.KEY_F_INIT])
 
         else:
             if len(fdtypes) != len(X_features):
@@ -750,49 +930,58 @@ class Card:
                 self.features[j][self.KEY_F_DTYPE] = item.name
                 self.features[j][self.KEY_F_INIT] = self.VAL_F_INIT_CONFIGURED
 
-        self.info[self.KEY_I_COUNT_F] = X_info[self.KEY_I_COUNT_F]
+        self.info[self.KEY_I_COUNT_F] = int(X_info[self.KEY_I_COUNT_F])
 
         # ------------------------------
 
         if self._downscaling == 1:
+            # Without downscaling
 
             self.projections = {
                 j: {
                     p: {
-                        self.KEY_P_BIN_MIN: pdict[self.KEY_P_BIN_MIN],
-                        self.KEY_P_BIN_MAX: pdict[self.KEY_P_BIN_MAX],
-                        self.KEY_P_COUNT_X: pdict[self.KEY_P_COUNT_X],
-                        self.KEY_P_COUNT_R: pdict[self.KEY_P_COUNT_R],
+                        self.KEY_P_BIN_MIN: float(pdict[self.KEY_P_BIN_MIN]),
+                        self.KEY_P_BIN_MAX: float(pdict[self.KEY_P_BIN_MAX]),
+                        self.KEY_P_COUNT_X: int(pdict[self.KEY_P_COUNT_X]),
+                        self.KEY_P_COUNT_R: int(pdict[self.KEY_P_COUNT_R]),
                     }
                     for p, pdict in jpdict.items()
                 }
                 for j, jpdict in X_projections.items()
             }
 
-            self.info[self.KEY_I_COUNT_P] = X_info[self.KEY_I_COUNT_P]
+            self.info[self.KEY_I_COUNT_P] = int(X_info[self.KEY_I_COUNT_P])
 
             for j in self.features:
 
-                self.features[j][self.KEY_F_COUNT_P] = X_features[j][self.KEY_F_COUNT_P]
-                self.features[j][self.KEY_F_MIN_P] = X_features[j][self.KEY_F_MIN_P]
-                self.features[j][self.KEY_F_MAX_P] = X_features[j][self.KEY_F_MAX_P]
+                self.features[j][self.KEY_F_COUNT_P] = int(
+                    X_features[j][self.KEY_F_COUNT_P]
+                )
+                self.features[j][self.KEY_F_MIN_P] = int(
+                    X_features[j][self.KEY_F_MIN_P]
+                )
+                self.features[j][self.KEY_F_MAX_P] = int(
+                    X_features[j][self.KEY_F_MAX_P]
+                )
 
             self.regions = {
                 r: {
-                    self.KEY_R_COUNT_X: rdict[self.KEY_R_COUNT_X],
+                    self.KEY_R_COUNT_X: int(rdict[self.KEY_R_COUNT_X]),
                 }
                 for r, rdict in X_regions.items()
             }
 
-            self.info[self.KEY_I_COUNT_R] = X_info[self.KEY_I_COUNT_R]
+            self.info[self.KEY_I_COUNT_R] = int(X_info[self.KEY_I_COUNT_R])
 
         else:
+            # With downscaling
+
             self.projections = {
                 j: {
                     p: {
-                        self.KEY_P_BIN_MIN: pdict[self.KEY_P_BIN_MIN],
-                        self.KEY_P_BIN_MAX: pdict[self.KEY_P_BIN_MAX],
-                        self.KEY_P_COUNT_X: pdict[self.KEY_P_COUNT_X],
+                        self.KEY_P_BIN_MIN: float(pdict[self.KEY_P_BIN_MIN]),
+                        self.KEY_P_BIN_MAX: float(pdict[self.KEY_P_BIN_MAX]),
+                        self.KEY_P_COUNT_X: int(pdict[self.KEY_P_COUNT_X]),
                         self.KEY_P_COUNT_R: 0,
                     }
                     for p, pdict in jpdict.items()
@@ -822,11 +1011,13 @@ class Card:
                 rnew = tuple(int(p / self._downscaling) for p in r)
 
                 if rnew in self.regions:
-                    self.regions[rnew][self.KEY_R_COUNT_X] += rdict[self.KEY_R_COUNT_X]
+                    self.regions[rnew][self.KEY_R_COUNT_X] += int(
+                        rdict[self.KEY_R_COUNT_X]
+                    )
 
                 else:
                     self.regions[rnew] = {
-                        self.KEY_R_COUNT_X: rdict[self.KEY_R_COUNT_X],
+                        self.KEY_R_COUNT_X: int(rdict[self.KEY_R_COUNT_X]),
                     }
 
                     for j, p in enumerate(rnew):
@@ -838,9 +1029,48 @@ class Card:
 
         # ------------------------------
 
-        self.info[self.KEY_I_COUNT_X] = X_info[self.KEY_I_COUNT_X]
+        self.info[self.KEY_I_COUNT_X] = int(X_info[self.KEY_I_COUNT_X])
 
-    def __init_from_input(self, X, granularity, name, fnames, fdtypes, keep_inverses):
+        # ------------------------------
+
+        if keep_base:
+
+            if X_base is None:
+                self.base = {
+                    "info": X_info,
+                    "features": X_features,
+                    "projections": X_projections,
+                    "regions": X_regions,
+                }
+
+            elif isinstance(X_base, dict):
+                self.base = {
+                    "info": X_base["info"],
+                    "features": X_base["features"],
+                    "projections": X_base["projections"],
+                    "regions": X_base["regions"],
+                }
+
+            elif isinstance(X_base, list):
+                if self._downscaling == 1:
+                    self.base = [r for r in X_base]
+
+                else:
+                    self.base = [
+                        tuple(int(p / self._downscaling) for p in r) for r in X_base
+                    ]
+
+        # ------------------------------
+
+    def __init_from_input(
+        self,
+        X,
+        granularity,
+        name,
+        fnames,
+        fdtypes,
+        keep_base,
+    ):
 
         self.__prepare_info(granularity, name)
 
@@ -962,6 +1192,8 @@ class Card:
 
             ptup = tuple(self.projections[j].keys())
 
+            # Fast way to obtain 'projection_min' and 'projection_max'
+            # Using standard Python dicts, which are insertion ordered
             pmin = -1
             for p in ptup:
                 if p // 10 > pmin // 10:
@@ -980,7 +1212,7 @@ class Card:
 
         self.regions = {}
 
-        if keep_inverses:
+        if keep_base:
             self.base = []
 
         Xiter = np.nditer(tuple(Xbycols))
@@ -988,7 +1220,7 @@ class Card:
         for tup in Xiter:
             tup = tuple(p.item() for p in tup)
 
-            if keep_inverses:
+            if keep_base:
                 self.base.append(tup)
 
             if tup in self.regions:
@@ -1008,15 +1240,15 @@ class Card:
 
         self.info[self.KEY_I_COUNT_X] = (
             len(self.base)
-            if keep_inverses
-            else sum(
-                [len(rdict[self.KEY_R_COUNT_X]) for rdict in self.regions.values()]
-            )
+            if keep_base
+            else sum(len(rdict[self.KEY_R_COUNT_X]) for rdict in self.regions.values())
         )
+
+        # ------------------------------
 
     def __analyze_feature(self, farray, jpdict):
         # Prepare recursive function
-        minmin = farray.min().item()
+        minmin = float(farray.min().item())
 
         return self.__analyze_recursive(
             np.zeros(farray.shape, dtype=self.info[self.KEY_I_STORE_DTYPE]),
@@ -1024,7 +1256,7 @@ class Card:
             jpdict,
             minmin,
             minmin,
-            farray.max().item(),
+            float(farray.max().item()),
             self.info[self.KEY_I_GRANULARITY],
             0,
         )
@@ -1544,6 +1776,8 @@ class Card:
 
                 if plotter:
                     plotter = Plotter()
+                else:
+                    plotter = None
 
         if features is None:
             features = [j for j in range(len(self.features))]
@@ -1557,7 +1791,7 @@ class Card:
                 features = [int(item) for item in features]
             except Exception as e:
                 raise TypeError(
-                    "The 'features' argument must be an array-like of feature indexes"
+                    "The 'features' argument must be an array-like of feature indices"
                 ) from e
 
             if len(features) == 0:
@@ -1566,7 +1800,7 @@ class Card:
             for j in features:
                 if j not in self.features:
                     raise ValueError(
-                        "The 'features' argument contains invalid feature indexes"
+                        "The 'features' argument contains invalid feature indices"
                     )
 
             miniregions = {}

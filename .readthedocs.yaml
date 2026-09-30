@@ -1,21 +1,21 @@
-# Configuration for Read the Docs
+# Read the Docs configuration
 version: 2
 
-# Python version
+# OS and Python version
 build:
   os: ubuntu-24.04
   tools:
     python: "3.12"
 
-# Sphinx configuration file
+# Path to Sphinx configuration
 sphinx:
   configuration: docs/conf.py
 
-# Optional PDF format
+# Additional PDF format
 formats:
   - pdf
 
-# Python requirements file
+# Path to Sphinx dependencies
 python:
   install:
     - requirements: docs/requirements.txt

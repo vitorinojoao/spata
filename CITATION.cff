@@ -1,10 +1,35 @@
 cff-version: 1.2.0
-message: "If you use SPATA, please cite it."
-type: software
+message: 'If you use SPATA, please cite the primary conference paper'
 license: MIT
-title: "SPATA"
+type: software
+title: SPATA
 authors:
-  - family-names: "Vitorino"
-    given-names: "João"
-    orcid: "https://orcid.org/0000-0002-4968-3653"
-url: "https://github.com/vitorinojoao/spata"
+  - family-names: 'Vitorino'
+    given-names: 'João'
+    orcid: 'https://orcid.org/0000-0002-4968-3653'
+identifiers:
+  - type: doi
+    value: '10.1007/978-3-032-19102-1_22'
+repository-code: 'https://github.com/vitorinojoao/spata'
+repository-artifact: 'https://pypi.org/project/spata'
+preferred-citation:
+  type: conference-paper
+  title: 'SPATA: Systematic Pattern Analysis for Detailed and Transparent Data Cards'
+  authors:
+    - family-names: 'Vitorino'
+      given-names: 'João'
+      orcid: 'https://orcid.org/0000-0002-4968-3653'
+    - family-names: 'Maia'
+      given-names: 'Eva'
+      orcid: 'https://orcid.org/0000-0002-8075-531X'
+    - family-names: 'Praça'
+      given-names: 'Isabel'
+      orcid: 'https://orcid.org/0000-0002-2519-9859'
+    - family-names: 'Soares'
+      given-names: 'Carlos'
+      orcid: 'https://orcid.org/0000-0003-4549-8917'
+  doi: '10.1007/978-3-032-19102-1_22'
+  collection-title: 'Machine Learning and Principles and Practice of Knowledge Discovery in Databases'
+  year: 2026
+  start: 358
+  end: 374

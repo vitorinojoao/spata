@@ -8,28 +8,52 @@ from spata.base.card import Card
 class ModelCard(Card):
     """ModelCard"""
 
-    CONFIG_Y_QUANTITY_DEFAULT = 9
     CONFIG_Y_INFERRED_GRANULARITY_DEFAULT = 1
+    CONFIG_Y_QUANTITY_DEFAULT = 9
 
-    CONFIG_C_NAME_DEFAULT = "C"
+    CONFIG_C_NAME_DEFAULT = "Class "
     CONFIG_C_NAME_LENGTH = 20
 
+    # ------------------------------
+
     KEY_I_COUNT_C = "n_classes"
+    KEY_I_COUNT_X_GEN = "n_generated"
+
+    KEY_F_TIF_T_MIN = "truth_min"
+    KEY_F_TIF_T_MAX = "truth_max"
+    KEY_F_TIF_I_MIN = "indeterminacy_min"
+    KEY_F_TIF_I_MAX = "indeterminacy_max"
+    KEY_F_TIF_F_MIN = "falsity_min"
+    KEY_F_TIF_F_MAX = "falsity_max"
+
+    KEY_P_COUNT_X_GEN = "n_generated"
+
+    KEY_R_COUNT_X_GEN = "n_generated"
 
     KEY_C_INIT = "init"
     KEY_C_NAME = "name"
+    KEY_C_TIF_T_MIN = "truth_min"
+    KEY_C_TIF_T_MAX = "truth_max"
+    KEY_C_TIF_I_MIN = "indeterminacy_min"
+    KEY_C_TIF_I_MAX = "indeterminacy_max"
+    KEY_C_TIF_F_MIN = "falsity_min"
+    KEY_C_TIF_F_MAX = "falsity_max"
     KEY_C_COUNT_X = "n_inverses"
     KEY_C_COUNT_R = "n_regions"
-    KEY_C_MIN_R = "min_region"
-    KEY_C_MAX_R = "max_region"
+    KEY_C_MIN_R = "region_min"
+    KEY_C_MAX_R = "region_max"
+    KEY_C_COUNT_X_GEN = "n_generated"
 
+    KEY_P_CP = "class_projections"
+    KEY_CP_TIF_T = "truth"
+    KEY_CP_TIF_I = "indeterminacy"
+    KEY_CP_TIF_F = "falsity"
+
+    KEY_R_CR = "class_regions"
     KEY_CR_COUNT_X = "n_inverses"
+    KEY_CR_COUNT_X_GEN = "n_generated"
 
-    KEY_R_COUNT_CR_X = "class_regions"
-
-    KEY_TIFS_T = "t"
-    KEY_TIFS_I = "i"
-    KEY_TIFS_F = "f"
+    # ------------------------------
 
     VAL_C_INIT_CONFIGURED = "configured"
     VAL_C_INIT_INFERRED = "inferred"
@@ -38,6 +62,8 @@ class ModelCard(Card):
         VAL_C_INIT_CONFIGURED,
         VAL_C_INIT_INFERRED,
     )
+
+    # ------------------------------
 
     def __init__(
         self,
@@ -78,15 +104,13 @@ class ModelCard(Card):
                     "The 'quantity' argument must be an integer value"
                 ) from e
 
+            if quantity < 1:
+                raise ValueError("The 'quantity' argument must be 1 or higher")
+
         # ------------------------------
 
-        try:
-            keep_base = bool(kwargs.get("base", False))
-        except Exception as e:
-            raise TypeError("The 'base' argument must be a boolean") from e
-
-        # Ensure that base Card is keeping inverses of original input
-        kwargs["base"] = True
+        # Enforce 'keep_base'=True so that 'self.base' is available
+        kwargs["keep_base"] = True
         super().__init__(X, **kwargs)
 
         # ------------------------------
@@ -94,63 +118,214 @@ class ModelCard(Card):
         if isinstance(X, ModelCard):
             self.__init_from_dict(
                 X.info,
+                X.features,
                 X.classes,
+                X.projections,
+                X.class_projections,
+                X.regions,
                 X.class_regions,
-                True,
                 cnames,
+                True,
             )
 
-        elif isinstance(X, dict) and "type" in X and X["type"] == "modelcard":
-            X["classes"] = {int(k): kdict for k, kdict in X["classes"].items()}
+        elif (
+            isinstance(X, dict)
+            and "type" in X
+            and X["type"] == "spata"
+            and "subtype" in X
+            and X["subtype"] == "modelcard"
+        ):
+            try:
+                X_classes = {int(k): kdict for k, kdict in X["classes"].items()}
+            except Exception as e:
+                raise ValueError(
+                    "The 'classes' attribute must contain integer-only class indices"
+                ) from e
 
             self.__init_from_dict(
-                X["info"],
-                X["classes"],
-                X["regions"],
-                False,
+                self.base["info"],
+                self.base["features"],
+                X_classes,
+                self.base["projections"],
+                self.base["projections"],
+                self.base["regions"],
+                self.base["regions"],
                 cnames,
+                False,
             )
 
         else:
-            if isinstance(X, dict) and "type" in X and X["type"] != "card":
-                raise TypeError(
-                    "The dictionary provided in the 'X' argument must be a base Card object"
-                )
-            self.__init_from_input(model, cnames, is_classification, quantity)
+            self.__init_from_input(
+                self.base, model, cnames, is_classification, quantity
+            )
 
         # ------------------------------
 
-        # Ensure compliance with ModelCard argument for keeping inverses
-        if not keep_base and hasattr(self, "base"):
-            delattr(self, "base")
+        # Ensure that 'self.base' is always removed in final Model Card
+        delattr(self, "base")
 
-    def __hexdigest(self):
-        if not hasattr(self, "__hxdgst"):
-            from hashlib import sha3_512
+        # ------------------------------
 
-            str_regions = {str(r): rdict for r, rdict in self.regions.items()}
+    def __eq__(self, other):
+        if not isinstance(other, self.__class__):
+            return False
+
+        if self.hexdigest() != other.hexdigest():
+            return False
+
+        if self.subhexdigest() != other.subhexdigest():
+            return False
+
+        return True
+
+    def subhexdigest(self):
+        if not hasattr(self, "__subhexdigest"):
+            from hashlib import sha3_256
 
             str_class_regions = {
                 k: {str(r): rdict for r, rdict in krdict.items()}
                 for k, krdict in self.class_regions.items()
             }
 
-            a = sha3_512()
-            a.update(json.dumps(self.projections, sort_keys=True).encode("utf-8"))
-            a.update(json.dumps(str_regions, sort_keys=True).encode("utf-8"))
-            a.update(json.dumps(str_class_regions, sort_keys=True).encode("utf-8"))
+            obj = sha3_256()
+            obj.update(
+                json.dumps(self.class_projections, sort_keys=True).encode("utf-8")
+            )
+            obj.update(json.dumps(str_class_regions, sort_keys=True).encode("utf-8"))
 
-            self.__hxdgst = a.hexdigest()
+            self.__subhexdigest = obj.hexdigest()
 
-        return self.__hxdgst
+        return self.__subhexdigest
+
+    def save(self, filepath=None):
+        res = super().save(filepath=None)
+
+        res["subtype"] = "modelcard"
+        res["subhexdigest"] = self.subhexdigest()
+
+        res["info"][self.KEY_I_COUNT_C] = self.info[self.KEY_I_COUNT_C]
+        res["info"][self.KEY_I_COUNT_X_GEN] = self.info[self.KEY_I_COUNT_X_GEN]
+
+        for j, jdict in self.features.items():
+            res["features"][j][self.KEY_F_TIF_T_MIN] = jdict[self.KEY_F_TIF_T_MIN]
+            res["features"][j][self.KEY_F_TIF_T_MAX] = jdict[self.KEY_F_TIF_T_MAX]
+            res["features"][j][self.KEY_F_TIF_I_MIN] = jdict[self.KEY_F_TIF_I_MIN]
+            res["features"][j][self.KEY_F_TIF_I_MAX] = jdict[self.KEY_F_TIF_I_MAX]
+            res["features"][j][self.KEY_F_TIF_F_MIN] = jdict[self.KEY_F_TIF_F_MIN]
+            res["features"][j][self.KEY_F_TIF_F_MAX] = jdict[self.KEY_F_TIF_F_MAX]
+
+        res["classes"] = {
+            k: {
+                self.KEY_C_INIT: kdict[self.KEY_C_INIT],
+                self.KEY_C_NAME: kdict[self.KEY_C_NAME],
+                self.KEY_C_TIF_T_MIN: kdict[self.KEY_C_TIF_T_MIN],
+                self.KEY_C_TIF_T_MAX: kdict[self.KEY_C_TIF_T_MAX],
+                self.KEY_C_TIF_I_MIN: kdict[self.KEY_C_TIF_I_MIN],
+                self.KEY_C_TIF_I_MAX: kdict[self.KEY_C_TIF_I_MAX],
+                self.KEY_C_TIF_F_MIN: kdict[self.KEY_C_TIF_F_MIN],
+                self.KEY_C_TIF_F_MAX: kdict[self.KEY_C_TIF_F_MAX],
+                self.KEY_C_COUNT_R: kdict[self.KEY_C_COUNT_R],
+                self.KEY_C_MIN_R: str(kdict[self.KEY_C_MIN_R]),
+                self.KEY_C_MAX_R: str(kdict[self.KEY_C_MAX_R]),
+                self.KEY_C_COUNT_X: kdict[self.KEY_C_COUNT_X],
+                self.KEY_C_COUNT_X_GEN: kdict[self.KEY_C_COUNT_X_GEN],
+            }
+            for k, kdict in self.classes.items()
+        }
+
+        for j, jpdict in self.projections.items():
+            for p, pdict in jpdict.items():
+
+                res["projections"][j][p][self.KEY_P_COUNT_X_GEN] = pdict[
+                    self.KEY_P_COUNT_X_GEN
+                ]
+
+                res["projections"][j][p][self.KEY_P_CP] = {
+                    k: {
+                        self.KEY_CP_TIF_T: self.class_projections[k][j][p][
+                            self.KEY_CP_TIF_T
+                        ],
+                        self.KEY_CP_TIF_I: self.class_projections[k][j][p][
+                            self.KEY_CP_TIF_I
+                        ],
+                        self.KEY_CP_TIF_F: self.class_projections[k][j][p][
+                            self.KEY_CP_TIF_F
+                        ],
+                    }
+                    for k in self.class_projections
+                    if p in self.class_projections[k][j]
+                }
+
+        for r, rdict in self.regions.items():
+            rstr = str(r)
+
+            res["regions"][rstr][self.KEY_R_COUNT_X_GEN] = rdict[self.KEY_R_COUNT_X_GEN]
+
+            res["regions"][rstr][self.KEY_R_CR] = {
+                k: {
+                    self.KEY_CR_COUNT_X: self.class_regions[k][r][self.KEY_CR_COUNT_X],
+                    self.KEY_CR_COUNT_X_GEN: self.class_regions[k][r][
+                        self.KEY_CR_COUNT_X_GEN
+                    ],
+                }
+                for k in self.class_regions
+                if r in self.class_regions[k]
+            }
+
+        if filepath is not None:
+            try:
+                with open(filepath, "w", encoding="utf-8") as f:
+                    json.dump(res, f, sort_keys=True)
+
+            except Exception as e:
+                raise ValueError(
+                    "This Card could not be saved to the 'filepath' argument"
+                ) from e
+
+        return res
+
+    def predict(self, X, return_list=False):
+        try:
+            return_list = bool(return_list)
+        except Exception as e:
+            raise TypeError("The 'return_list' argument must be a boolean") from e
+
+        # The return_list argument to the convert function must be True here
+        X = self.convert(X, return_list=True)
+
+        if return_list:
+            res = []
+            for r in X:
+                temp = {
+                    k: kdict[r][self.KEY_CR_COUNT_X] + kdict[r][self.KEY_CR_COUNT_X_GEN]
+                    for k, kdict in self.class_regions.items()
+                    if r in kdict
+                }
+                res.append(max(temp, key=temp.get))
+
+        else:
+            res = np.empty(shape=(len(X),), dtype=int)
+            for i, r in enumerate(X):
+                temp = {
+                    k: kdict[r][self.KEY_CR_COUNT_X] + kdict[r][self.KEY_CR_COUNT_X_GEN]
+                    for k, kdict in self.class_regions.items()
+                    if r in kdict
+                }
+                res[i] = max(temp, key=temp.get)
+
+        return res
 
     def __init_from_dict(
         self,
         X_info,
+        X_features,
         X_classes,
+        X_projections,
+        X_class_projections,
+        X_regions,
         X_class_regions,
-        is_class_regions_standalone,
         cnames,
+        is_standalone,
     ):
 
         if cnames is None:
@@ -159,8 +334,9 @@ class ModelCard(Card):
                     self.KEY_C_NAME: kdict[self.KEY_C_NAME][
                         : self.CONFIG_C_NAME_LENGTH
                     ],
-                    self.KEY_C_INIT: kdict[self.KEY_C_INIT],
-                    self.KEY_C_COUNT_X: kdict[self.KEY_C_COUNT_X],
+                    self.KEY_C_INIT: str(kdict[self.KEY_C_INIT]),
+                    self.KEY_C_COUNT_X: int(kdict[self.KEY_C_COUNT_X]),
+                    self.KEY_C_COUNT_X_GEN: int(kdict[self.KEY_C_COUNT_X_GEN]),
                 }
                 for k, kdict in X_classes.items()
             }
@@ -176,26 +352,296 @@ class ModelCard(Card):
             self.classes = {
                 k: {
                     self.KEY_C_NAME: cnames[: self.CONFIG_C_NAME_LENGTH],
-                    self.KEY_C_INIT: kdict[self.KEY_C_INIT],
-                    self.KEY_C_COUNT_X: kdict[self.KEY_C_COUNT_X],
+                    self.KEY_C_INIT: str(kdict[self.KEY_C_INIT]),
+                    self.KEY_C_COUNT_X: int(kdict[self.KEY_C_COUNT_X]),
+                    self.KEY_C_COUNT_X_GEN: int(kdict[self.KEY_C_COUNT_X_GEN]),
                 }
                 for k, kdict in X_classes.items()
             }
 
-        self.info[self.KEY_I_COUNT_C] = X_info[self.KEY_I_COUNT_C]
+        self.info[self.KEY_I_COUNT_C] = int(X_info[self.KEY_I_COUNT_C])
+        self.info[self.KEY_I_COUNT_X_GEN] = int(X_info[self.KEY_I_COUNT_X_GEN])
+
+        # ------------------------------
+
+        self.class_projections = {
+            k: {j: {} for j in self.features} for k in self.classes
+        }
+
+        if self._downscaling == 1:
+            # Without downscaling
+
+            if is_standalone:
+                # Without downscaling, using a standalone 'class_projections' dict
+
+                for k, kdict in self.classes.items():
+
+                    kdict[self.KEY_C_TIF_T_MIN] = X_classes[k][self.KEY_C_TIF_T_MIN]
+                    kdict[self.KEY_C_TIF_T_MAX] = X_classes[k][self.KEY_C_TIF_T_MAX]
+                    kdict[self.KEY_C_TIF_I_MIN] = X_classes[k][self.KEY_C_TIF_I_MIN]
+                    kdict[self.KEY_C_TIF_I_MAX] = X_classes[k][self.KEY_C_TIF_I_MAX]
+                    kdict[self.KEY_C_TIF_F_MIN] = X_classes[k][self.KEY_C_TIF_F_MIN]
+                    kdict[self.KEY_C_TIF_F_MAX] = X_classes[k][self.KEY_C_TIF_F_MAX]
+
+                for j, jdict in self.features.items():
+
+                    jdict[self.KEY_F_TIF_T_MIN] = X_features[j][self.KEY_F_TIF_T_MIN]
+                    jdict[self.KEY_F_TIF_T_MAX] = X_features[j][self.KEY_F_TIF_T_MAX]
+                    jdict[self.KEY_F_TIF_I_MIN] = X_features[j][self.KEY_F_TIF_I_MIN]
+                    jdict[self.KEY_F_TIF_I_MAX] = X_features[j][self.KEY_F_TIF_I_MAX]
+                    jdict[self.KEY_F_TIF_F_MIN] = X_features[j][self.KEY_F_TIF_F_MIN]
+                    jdict[self.KEY_F_TIF_F_MAX] = X_features[j][self.KEY_F_TIF_F_MAX]
+
+                    for p, pdict in self.projections[j].items():
+
+                        pdict[self.KEY_P_COUNT_X_GEN] = X_projections[j][p][
+                            self.KEY_P_COUNT_X_GEN
+                        ]
+
+                        for k, kjpdict in self.class_projections.items():
+                            if p in X_class_projections[k][j]:
+
+                                kjpdict[j][p] = {
+                                    self.KEY_CP_TIF_T: X_class_projections[k][j][p][
+                                        self.KEY_CP_TIF_T
+                                    ],
+                                    self.KEY_CP_TIF_I: X_class_projections[k][j][p][
+                                        self.KEY_CP_TIF_I
+                                    ],
+                                    self.KEY_CP_TIF_F: X_class_projections[k][j][p][
+                                        self.KEY_CP_TIF_F
+                                    ],
+                                }
+
+            else:
+                # Without downscaling, using 'class_projections' as subdict inside 'projections' dict
+
+                for k, kdict in self.classes.items():
+
+                    kdict[self.KEY_C_TIF_T_MIN] = float(
+                        X_classes[k][self.KEY_C_TIF_T_MIN]
+                    )
+                    kdict[self.KEY_C_TIF_T_MAX] = float(
+                        X_classes[k][self.KEY_C_TIF_T_MAX]
+                    )
+                    kdict[self.KEY_C_TIF_I_MIN] = float(
+                        X_classes[k][self.KEY_C_TIF_I_MIN]
+                    )
+                    kdict[self.KEY_C_TIF_I_MAX] = float(
+                        X_classes[k][self.KEY_C_TIF_I_MAX]
+                    )
+                    kdict[self.KEY_C_TIF_F_MIN] = float(
+                        X_classes[k][self.KEY_C_TIF_F_MIN]
+                    )
+                    kdict[self.KEY_C_TIF_F_MAX] = float(
+                        X_classes[k][self.KEY_C_TIF_F_MAX]
+                    )
+
+                for j, jdict in self.features.items():
+
+                    jdict[self.KEY_F_TIF_T_MIN] = float(
+                        X_features[j][self.KEY_F_TIF_T_MIN]
+                    )
+                    jdict[self.KEY_F_TIF_T_MAX] = float(
+                        X_features[j][self.KEY_F_TIF_T_MAX]
+                    )
+                    jdict[self.KEY_F_TIF_I_MIN] = float(
+                        X_features[j][self.KEY_F_TIF_I_MIN]
+                    )
+                    jdict[self.KEY_F_TIF_I_MAX] = float(
+                        X_features[j][self.KEY_F_TIF_I_MAX]
+                    )
+                    jdict[self.KEY_F_TIF_F_MIN] = float(
+                        X_features[j][self.KEY_F_TIF_F_MIN]
+                    )
+                    jdict[self.KEY_F_TIF_F_MAX] = float(
+                        X_features[j][self.KEY_F_TIF_F_MAX]
+                    )
+
+                    for p, pdict in self.projections[j].items():
+
+                        pdict[self.KEY_P_COUNT_X_GEN] = int(
+                            X_projections[j][p][self.KEY_P_COUNT_X_GEN]
+                        )
+
+                        for k, kjpdict in X_class_projections[j][p][
+                            self.KEY_P_CP
+                        ].items():
+
+                            self.class_projections[int(k)][j][p] = {
+                                self.KEY_CP_TIF_T: float(kjpdict[self.KEY_CP_TIF_T]),
+                                self.KEY_CP_TIF_I: float(kjpdict[self.KEY_CP_TIF_I]),
+                                self.KEY_CP_TIF_F: float(kjpdict[self.KEY_CP_TIF_F]),
+                            }
+
+        else:
+            # With downscaling
+
+            for k, kdict in self.classes.items():
+
+                kdict[self.KEY_C_TIF_T_MIN] = 1.0
+                kdict[self.KEY_C_TIF_T_MAX] = 0.0
+                kdict[self.KEY_C_TIF_I_MIN] = 1.0
+                kdict[self.KEY_C_TIF_I_MAX] = 0.0
+                kdict[self.KEY_C_TIF_F_MIN] = 1.0
+                kdict[self.KEY_C_TIF_F_MAX] = 0.0
+
+            for j, jdict in self.features.items():
+
+                jdict[self.KEY_F_TIF_T_MIN] = 1.0
+                jdict[self.KEY_F_TIF_T_MAX] = 0.0
+                jdict[self.KEY_F_TIF_I_MIN] = 1.0
+                jdict[self.KEY_F_TIF_I_MAX] = 0.0
+                jdict[self.KEY_F_TIF_F_MIN] = 1.0
+                jdict[self.KEY_F_TIF_F_MAX] = 0.0
+
+            if is_standalone:
+                # With downscaling, using a standalone 'class_projections' dict
+
+                for j, jdict in self.features.items():
+                    for p, pdict in self.projections[j].items():
+
+                        pdict[self.KEY_P_COUNT_X_GEN] = X_projections[j][p][
+                            self.KEY_P_COUNT_X_GEN
+                        ]
+
+                        for k, kdict in self.classes.items():
+                            if p in X_class_projections[k][j]:
+
+                                self.class_projections[k][j][p] = {
+                                    self.KEY_CP_TIF_T: X_class_projections[k][j][p][
+                                        self.KEY_CP_TIF_T
+                                    ],
+                                    self.KEY_CP_TIF_I: X_class_projections[k][j][p][
+                                        self.KEY_CP_TIF_I
+                                    ],
+                                    self.KEY_CP_TIF_F: X_class_projections[k][j][p][
+                                        self.KEY_CP_TIF_F
+                                    ],
+                                }
+
+                                tif = self.class_projections[k][j][p]
+
+                                if tif[self.KEY_CP_TIF_T] < kdict[self.KEY_C_TIF_T_MIN]:
+                                    kdict[self.KEY_C_TIF_T_MIN] = tif[self.KEY_CP_TIF_T]
+                                elif (
+                                    tif[self.KEY_CP_TIF_T] > kdict[self.KEY_C_TIF_T_MAX]
+                                ):
+                                    kdict[self.KEY_C_TIF_T_MAX] = tif[self.KEY_CP_TIF_T]
+
+                                if tif[self.KEY_CP_TIF_I] < kdict[self.KEY_C_TIF_I_MIN]:
+                                    kdict[self.KEY_C_TIF_I_MIN] = tif[self.KEY_CP_TIF_I]
+                                elif (
+                                    tif[self.KEY_CP_TIF_I] > kdict[self.KEY_C_TIF_I_MAX]
+                                ):
+                                    kdict[self.KEY_C_TIF_I_MAX] = tif[self.KEY_CP_TIF_I]
+
+                                if tif[self.KEY_CP_TIF_F] < kdict[self.KEY_C_TIF_F_MIN]:
+                                    kdict[self.KEY_C_TIF_F_MIN] = tif[self.KEY_CP_TIF_F]
+                                elif (
+                                    tif[self.KEY_CP_TIF_F] > kdict[self.KEY_C_TIF_F_MAX]
+                                ):
+                                    kdict[self.KEY_C_TIF_F_MAX] = tif[self.KEY_CP_TIF_F]
+
+                                if tif[self.KEY_CP_TIF_T] < jdict[self.KEY_F_TIF_T_MIN]:
+                                    jdict[self.KEY_F_TIF_T_MIN] = tif[self.KEY_CP_TIF_T]
+                                elif (
+                                    tif[self.KEY_CP_TIF_T] > jdict[self.KEY_F_TIF_T_MAX]
+                                ):
+                                    jdict[self.KEY_F_TIF_T_MAX] = tif[self.KEY_CP_TIF_T]
+
+                                if tif[self.KEY_CP_TIF_I] < jdict[self.KEY_F_TIF_I_MIN]:
+                                    jdict[self.KEY_F_TIF_I_MIN] = tif[self.KEY_CP_TIF_I]
+                                elif (
+                                    tif[self.KEY_CP_TIF_I] > jdict[self.KEY_F_TIF_I_MAX]
+                                ):
+                                    jdict[self.KEY_F_TIF_I_MAX] = tif[self.KEY_CP_TIF_I]
+
+                                if tif[self.KEY_CP_TIF_F] < jdict[self.KEY_F_TIF_F_MIN]:
+                                    jdict[self.KEY_F_TIF_F_MIN] = tif[self.KEY_CP_TIF_F]
+                                elif (
+                                    tif[self.KEY_CP_TIF_F] > jdict[self.KEY_F_TIF_F_MAX]
+                                ):
+                                    jdict[self.KEY_F_TIF_F_MAX] = tif[self.KEY_CP_TIF_F]
+
+            else:
+                # With downscaling, using 'class_projections' as subdict inside 'projections' dict
+
+                for j, jdict in self.features.items():
+                    for p, pdict in self.projections[j].items():
+
+                        pdict[self.KEY_P_COUNT_X_GEN] = int(
+                            X_projections[j][p][self.KEY_P_COUNT_X_GEN]
+                        )
+
+                        for k, kjpdict in X_class_projections[j][p][
+                            self.KEY_P_CP
+                        ].items():
+                            k = int(k)
+
+                            self.class_projections[k][j][p] = {
+                                self.KEY_CP_TIF_T: float(kjpdict[self.KEY_CP_TIF_T]),
+                                self.KEY_CP_TIF_I: float(kjpdict[self.KEY_CP_TIF_I]),
+                                self.KEY_CP_TIF_F: float(kjpdict[self.KEY_CP_TIF_F]),
+                            }
+
+                            tif = self.class_projections[k][j][p]
+                            kdict = self.classes[k]
+
+                            if tif[self.KEY_CP_TIF_T] < kdict[self.KEY_C_TIF_T_MIN]:
+                                kdict[self.KEY_C_TIF_T_MIN] = tif[self.KEY_CP_TIF_T]
+                            elif tif[self.KEY_CP_TIF_T] > kdict[self.KEY_C_TIF_T_MAX]:
+                                kdict[self.KEY_C_TIF_T_MAX] = tif[self.KEY_CP_TIF_T]
+
+                            if tif[self.KEY_CP_TIF_I] < kdict[self.KEY_C_TIF_I_MIN]:
+                                kdict[self.KEY_C_TIF_I_MIN] = tif[self.KEY_CP_TIF_I]
+                            elif tif[self.KEY_CP_TIF_I] > kdict[self.KEY_C_TIF_I_MAX]:
+                                kdict[self.KEY_C_TIF_I_MAX] = tif[self.KEY_CP_TIF_I]
+
+                            if tif[self.KEY_CP_TIF_F] < kdict[self.KEY_C_TIF_F_MIN]:
+                                kdict[self.KEY_C_TIF_F_MIN] = tif[self.KEY_CP_TIF_F]
+                            elif tif[self.KEY_CP_TIF_F] > kdict[self.KEY_C_TIF_F_MAX]:
+                                kdict[self.KEY_C_TIF_F_MAX] = tif[self.KEY_CP_TIF_F]
+
+                            if tif[self.KEY_CP_TIF_T] < jdict[self.KEY_F_TIF_T_MIN]:
+                                jdict[self.KEY_F_TIF_T_MIN] = tif[self.KEY_CP_TIF_T]
+                            elif tif[self.KEY_CP_TIF_T] > jdict[self.KEY_F_TIF_T_MAX]:
+                                jdict[self.KEY_F_TIF_T_MAX] = tif[self.KEY_CP_TIF_T]
+
+                            if tif[self.KEY_CP_TIF_I] < jdict[self.KEY_F_TIF_I_MIN]:
+                                jdict[self.KEY_F_TIF_I_MIN] = tif[self.KEY_CP_TIF_I]
+                            elif tif[self.KEY_CP_TIF_I] > jdict[self.KEY_F_TIF_I_MAX]:
+                                jdict[self.KEY_F_TIF_I_MAX] = tif[self.KEY_CP_TIF_I]
+
+                            if tif[self.KEY_CP_TIF_F] < jdict[self.KEY_F_TIF_F_MIN]:
+                                jdict[self.KEY_F_TIF_F_MIN] = tif[self.KEY_CP_TIF_F]
+                            elif tif[self.KEY_CP_TIF_F] > jdict[self.KEY_F_TIF_F_MAX]:
+                                jdict[self.KEY_F_TIF_F_MAX] = tif[self.KEY_CP_TIF_F]
 
         # ------------------------------
 
         self.class_regions = {k: {} for k in self.classes}
 
         if self._downscaling == 1:
-            if is_class_regions_standalone:
-                for k, krdict in X_class_regions.items():
+            # Without downscaling
 
-                    self.class_regions[k] = {
-                        r: {self.KEY_CR_COUNT_X: rdict[self.KEY_CR_COUNT_X]}
-                        for r, rdict in krdict.items()
-                    }
+            if is_standalone:
+                # Without downscaling, using a standalone 'class_regions' dict
+
+                for r, rdict in self.regions.items():
+
+                    rdict[self.KEY_R_COUNT_X_GEN] = X_regions[r][self.KEY_R_COUNT_X_GEN]
+
+                    for k, krdict in self.class_regions.items():
+                        if r in X_class_regions[k]:
+                            krdict[r] = {
+                                self.KEY_CR_COUNT_X: X_class_regions[k][r][
+                                    self.KEY_CR_COUNT_X
+                                ],
+                                self.KEY_CR_COUNT_X_GEN: X_class_regions[k][r][
+                                    self.KEY_CR_COUNT_X_GEN
+                                ],
+                            }
 
                 for k, kdict in self.classes.items():
 
@@ -204,94 +650,127 @@ class ModelCard(Card):
                     kdict[self.KEY_C_COUNT_R] = X_classes[k][self.KEY_C_COUNT_R]
 
             else:
-                for r, rdict in X_class_regions.items():
-                    for k, krdict in rdict[self.KEY_R_COUNT_CR_X].items():
+                # Without downscaling, using 'class_regions' as subdict inside 'regions' dict
 
+                for r, rdict in self.regions.items():
+                    rdict[self.KEY_R_COUNT_X_GEN] = int(
+                        X_regions[r][self.KEY_R_COUNT_X_GEN]
+                    )
+
+                    for k, krdict in X_class_regions[r][self.KEY_R_CR].items():
                         self.class_regions[int(k)][r] = {
-                            self.KEY_CR_COUNT_X: krdict[self.KEY_CR_COUNT_X]
+                            self.KEY_CR_COUNT_X: int(krdict[self.KEY_CR_COUNT_X]),
+                            self.KEY_CR_COUNT_X_GEN: int(
+                                krdict[self.KEY_CR_COUNT_X_GEN]
+                            ),
                         }
 
                 for k, kdict in self.classes.items():
 
                     kdict[self.KEY_C_MIN_R] = tuple(
-                        int(val)
-                        for val in str(X_classes[k][self.KEY_C_MIN_R])[1:-1].split(",")
+                        int(p)
+                        for p in str(X_classes[k][self.KEY_C_MIN_R])[1:-1].split(",")
                     )
                     kdict[self.KEY_C_MAX_R] = tuple(
-                        int(val)
-                        for val in str(X_classes[k][self.KEY_C_MAX_R])[1:-1].split(",")
+                        int(p)
+                        for p in str(X_classes[k][self.KEY_C_MAX_R])[1:-1].split(",")
                     )
-                    kdict[self.KEY_C_COUNT_R] = X_classes[k][self.KEY_C_COUNT_R]
+                    kdict[self.KEY_C_COUNT_R] = int(X_classes[k][self.KEY_C_COUNT_R])
 
         else:
-            if is_class_regions_standalone:
+            # With downscaling
+
+            if is_standalone:
+                # With downscaling, using a standalone 'class_regions' dict
+
                 for k, krdict in X_class_regions.items():
                     for r, rdict in krdict.items():
-                        rnew = tuple([int(p / self._downscaling) for p in r])
+
+                        rnew = tuple(int(p / self._downscaling) for p in r)
+
+                        if self.KEY_R_COUNT_X_GEN in self.regions[rnew]:
+                            self.regions[rnew][self.KEY_R_COUNT_X_GEN] += rdict[
+                                self.KEY_R_COUNT_X_GEN
+                            ]
+                        else:
+                            self.regions[rnew][self.KEY_R_COUNT_X_GEN] = rdict[
+                                self.KEY_R_COUNT_X_GEN
+                            ]
 
                         if rnew in self.class_regions[k]:
                             self.class_regions[k][rnew][self.KEY_CR_COUNT_X] += rdict[
                                 self.KEY_CR_COUNT_X
                             ]
+                            self.class_regions[k][rnew][
+                                self.KEY_CR_COUNT_X_GEN
+                            ] += rdict[self.KEY_CR_COUNT_X_GEN]
                         else:
                             self.class_regions[k][rnew] = {
-                                self.KEY_CR_COUNT_X: rdict[self.KEY_CR_COUNT_X]
+                                self.KEY_CR_COUNT_X: rdict[self.KEY_CR_COUNT_X],
+                                self.KEY_CR_COUNT_X_GEN: rdict[self.KEY_CR_COUNT_X_GEN],
                             }
 
                 for k, kdict in self.classes.items():
 
                     kdict[self.KEY_C_MIN_R] = tuple(
-                        [
-                            int(p / self._downscaling)
-                            for p in X_classes[k][self.KEY_C_MIN_R]
-                        ]
+                        int(p / self._downscaling)
+                        for p in X_classes[k][self.KEY_C_MIN_R]
                     )
                     kdict[self.KEY_C_MAX_R] = tuple(
-                        [
-                            int(p / self._downscaling)
-                            for p in X_classes[k][self.KEY_C_MAX_R]
-                        ]
+                        int(p / self._downscaling)
+                        for p in X_classes[k][self.KEY_C_MAX_R]
                     )
                     kdict[self.KEY_C_COUNT_R] = len(self.class_regions[k])
 
             else:
-                for r, rdict in X_class_regions.items():
-                    rnew = tuple([int(p / self._downscaling) for p in r])
+                # With downscaling, using 'class_regions' as subdict inside 'regions' dict
 
-                    for k, krdict in rdict[self.KEY_R_COUNT_CR_X].items():
+                for r, rdict in X_class_regions.items():
+
+                    rnew = tuple(int(p / self._downscaling) for p in r)
+
+                    if self.KEY_R_COUNT_X_GEN in self.regions[rnew]:
+                        self.regions[rnew][self.KEY_R_COUNT_X_GEN] += int(
+                            rdict[self.KEY_R_COUNT_X_GEN]
+                        )
+                    else:
+                        self.regions[rnew][self.KEY_R_COUNT_X_GEN] = int(
+                            rdict[self.KEY_R_COUNT_X_GEN]
+                        )
+
+                    for k, krdict in rdict[self.KEY_R_CR].items():
                         k = int(k)
 
                         if rnew in self.class_regions[k]:
-                            self.class_regions[k][rnew][self.KEY_CR_COUNT_X] += krdict[
-                                self.KEY_CR_COUNT_X
-                            ]
+                            self.class_regions[k][rnew][self.KEY_CR_COUNT_X] += int(
+                                krdict[self.KEY_CR_COUNT_X]
+                            )
+                            self.class_regions[k][rnew][self.KEY_CR_COUNT_X_GEN] += int(
+                                krdict[self.KEY_CR_COUNT_X_GEN]
+                            )
                         else:
                             self.class_regions[k][rnew] = {
-                                self.KEY_CR_COUNT_X: krdict[self.KEY_CR_COUNT_X]
+                                self.KEY_CR_COUNT_X: int(krdict[self.KEY_CR_COUNT_X]),
+                                self.KEY_CR_COUNT_X_GEN: int(
+                                    krdict[self.KEY_CR_COUNT_X_GEN]
+                                ),
                             }
 
                 for k, kdict in self.classes.items():
 
                     kdict[self.KEY_C_MIN_R] = tuple(
-                        [
-                            int(int(p) / self._downscaling)
-                            for p in str(X_classes[k][self.KEY_C_MIN_R])[1:-1].split(
-                                ","
-                            )
-                        ]
+                        int(int(p) / self._downscaling)
+                        for p in str(X_classes[k][self.KEY_C_MIN_R])[1:-1].split(",")
                     )
                     kdict[self.KEY_C_MAX_R] = tuple(
-                        [
-                            int(int(p) / self._downscaling)
-                            for p in str(X_classes[k][self.KEY_C_MAX_R])[1:-1].split(
-                                ","
-                            )
-                        ]
+                        int(int(p) / self._downscaling)
+                        for p in str(X_classes[k][self.KEY_C_MAX_R])[1:-1].split(",")
                     )
                     kdict[self.KEY_C_COUNT_R] = len(self.class_regions[k])
 
     def __init_from_input(
         self,
+        base_regions,
         model,
         cnames,
         is_classification,
@@ -304,76 +783,113 @@ class ModelCard(Card):
                 + " that returns predictions for a 2D array-like of data instances"
             )
 
+        Xbase = self.generate(
+            base_regions, quantity=quantity, realistic=False, return_list=True
+        )
+
         try:
-            base_y = model(self.generate(self.base, quantity=quantity))
+            ybase = model(Xbase)
         except Exception as e:
             raise ValueError(
                 "The 'model' function had an error when called"
-                + " with a 2D array-like of the original data instances"
+                + " with a 2D array-like of the base data instances"
             ) from e
 
         try:
-            base_y = np.array(base_y, copy=None, ndmin=1)
+            ybase = np.array(ybase, copy=None, ndmin=1)
         except Exception as e:
             raise TypeError(
                 "The 'model' function must return a 1D array-like of predictions in the (n_rows, ) shape"
             ) from e
 
-        if len(base_y.shape) != 1 or base_y.shape[0] != self.info[self.KEY_I_COUNT_X]:
+        if len(ybase.shape) != 1 or ybase.shape[0] != len(Xbase):
             raise TypeError(
                 "The 'model' function must return a 1D array-like of predictions in the (n_rows, ) shape,"
-                + " where n_rows matches the function's input"
+                + " where n_rows matches the input 2D array-like"
             )
 
-        perm_X = self.permutate()
+        # ------------------------------
+
+        gen_regions = self.permutate(return_list=True, return_by_tuple=True)
+
+        Xgen = self.generate(
+            gen_regions, quantity=quantity, realistic=False, return_list=True
+        )
+
+        if len(Xgen) != len(gen_regions) * quantity:
+            raise ValueError(
+                "The 'quantity' argument has a value that is not supported yet"
+            )
 
         try:
-            perm_y = model(self.generate(perm_X, quantity=quantity))
+            ygen = model(Xgen)
         except Exception as e:
             raise ValueError(
                 "The 'model' function had an error when called"
-                + " with a 2D array-like of permutated data instances"
+                + " with a 2D array-like of generated data instances"
             ) from e
 
         try:
-            perm_y = np.array(perm_y, copy=None, ndmin=1)
+            ygen = np.array(ygen, copy=None, ndmin=1)
         except Exception as e:
             raise TypeError(
                 "The 'model' function must return a 1D array-like of predictions in the (n_rows, ) shape"
             ) from e
 
-        if len(perm_y.shape) != 1 or perm_y.shape[0] != len(perm_X):
+        if len(ygen.shape) != 1 or ygen.shape[0] != len(Xgen):
             raise TypeError(
                 "The 'model' function must return a 1D array-like of predictions in the (n_rows, ) shape,"
-                + " where n_rows matches the function's input"
+                + " where n_rows matches the input 2D array-like"
             )
-
-        final_X = self.base + perm_X
-        final_y = np.concatenate(base_y, perm_y)
 
         # ------------------------------
 
         if is_classification:
             # For classification tasks
             try:
-                ynames, final_y, ycounts = np.unique(
-                    final_y, return_inverse=True, return_counts=True
+                ynames, ybase, ycounts = np.unique(
+                    ybase, return_inverse=True, return_counts=True
                 )
             except Exception as e:
                 raise TypeError(
-                    "The 'y' argument must be a 1D array-like in the (n_rows, ) shape"
+                    "The 'model' function must return a 1D array-like of predictions in the (n_rows, ) shape"
                 ) from e
 
-            final_y = final_y.astype(int)
+            ybase = ybase.astype(int)
+
+            try:
+                ygennames, ygen, ygencounts = np.unique(
+                    ygen, return_inverse=True, return_counts=True
+                )
+            except Exception as e:
+                raise TypeError(
+                    "The 'model' function must return a 1D array-like of predictions in the (n_rows, ) shape"
+                ) from e
+
+            ygen = ygen.astype(int)
 
             if cnames is None:
                 # With y, using its values as class names
                 try:
-                    cnames = [str(yname.item()) for yname in ynames]
+                    cnames = [str(item.item()) for item in ynames]
                 except Exception as e:
                     raise TypeError(
-                        "The 'y' argument must be a 1D array-like with adequate class labels"
+                        "The 'model' function must return adequate predictions or class names"
                     ) from e
+
+                try:
+                    cgennames = [str(item.item()) for item in ygennames]
+                except Exception as e:
+                    raise TypeError(
+                        "The 'model' function must return adequate predictions or class names"
+                    ) from e
+
+                if cnames != cgennames:
+                    raise ValueError(
+                        "The 'model' function assigned the generated data instances"
+                        + " to different labels than the original data instances"
+                        + " . This is not supported yet"
+                    )
 
             else:
                 # With y, using provided class names
@@ -381,7 +897,14 @@ class ModelCard(Card):
                     raise ValueError(
                         "The 'cnames' argument must be an array-like"
                         + " of class names in the (n_classes, ) shape,"
-                        + " where n_classes matches the 'y' argument"
+                        + " where n_classes matches the 'model' function"
+                    )
+
+                if len(ynames) != len(ygennames):
+                    raise ValueError(
+                        "The 'model' function assigned the generated data instances"
+                        + " to different labels than the original data instances"
+                        + " . This is not supported yet"
                     )
 
             self.classes = {
@@ -389,6 +912,7 @@ class ModelCard(Card):
                     self.KEY_C_NAME: cname[: self.CONFIG_C_NAME_LENGTH],
                     self.KEY_C_INIT: self.VAL_C_INIT_CONFIGURED,
                     self.KEY_C_COUNT_X: ycounts[k].item(),
+                    self.KEY_C_COUNT_X_GEN: ygencounts[k].item(),
                 }
                 for k, cname in enumerate(cnames)
             }
@@ -398,23 +922,37 @@ class ModelCard(Card):
             ydict = {}
 
             try:
-                minmin = final_y.min().item()
+                minmin = ybase.min().item()
 
-                final_y = self.__analyze_recursive(
-                    np.zeros(final_y.shape, dtype=self.info[self.KEY_I_STORE_DTYPE]),
-                    final_y,
+                ybase = self.__analyze_recursive(
+                    np.zeros(ybase.shape, dtype=self.info[self.KEY_I_STORE_DTYPE]),
+                    ybase,
                     ydict,
                     minmin,
                     minmin,
-                    final_y.max().item(),
+                    ybase.max().item(),
                     self.CONFIG_Y_INFERRED_GRANULARITY_DEFAULT,
                     0,
                 )
-
             except Exception as e:
                 raise TypeError(
-                    "The 'y' argument must contain continuous values when the 'classification' argument is False"
+                    "The 'model' function must predict continuous values when 'classification'=False"
                 ) from e
+
+            try:
+                ygen = self.__convert_recursive(
+                    np.zeros(ygen.shape, dtype=self.info[self.KEY_I_STORE_DTYPE]),
+                    ygen,
+                    ydict,
+                    self.CONFIG_Y_INFERRED_GRANULARITY_DEFAULT,
+                    0,
+                )
+            except Exception as e:
+                raise TypeError(
+                    "The 'model' function must predict continuous values when 'classification'=False"
+                ) from e
+
+            ygennames, ygencounts = np.unique(ygen, return_counts=True)
 
             self.classes = {
                 k: {
@@ -424,113 +962,241 @@ class ModelCard(Card):
                     + f" [{str(kdict[self.KEY_P_BIN_MIN])}, {str(kdict[self.KEY_P_BIN_MAX])}]",
                     self.KEY_C_INIT: self.VAL_C_INIT_INFERRED,
                     self.KEY_C_COUNT_X: kdict[self.KEY_P_COUNT_X],
+                    self.KEY_C_COUNT_X_GEN: ygencounts[
+                        np.searchsorted(ygennames, k)
+                    ].item(),
                 }
                 for k, kdict in ydict.items()
             }
 
         self.info[self.KEY_I_COUNT_C] = len(self.classes)
+        self.info[self.KEY_I_COUNT_X_GEN] = ygen.shape[0]
+
+        # ------------------------------
+
+        for j, jdict in self.features.items():
+
+            jdict[self.KEY_F_TIF_T_MIN] = 1.0
+            jdict[self.KEY_F_TIF_T_MAX] = 0.0
+            jdict[self.KEY_F_TIF_I_MIN] = 1.0
+            jdict[self.KEY_F_TIF_I_MAX] = 0.0
+            jdict[self.KEY_F_TIF_F_MIN] = 1.0
+            jdict[self.KEY_F_TIF_F_MAX] = 0.0
+
+        for k, kdict in self.classes.items():
+            kdict[self.KEY_C_MIN_R] = self._max_region
+            kdict[self.KEY_C_MAX_R] = self._min_region
+            kdict[self.KEY_C_TIF_T_MIN] = 1.0
+            kdict[self.KEY_C_TIF_T_MAX] = 0.0
+            kdict[self.KEY_C_TIF_I_MIN] = 1.0
+            kdict[self.KEY_C_TIF_I_MAX] = 0.0
+            kdict[self.KEY_C_TIF_F_MIN] = 1.0
+            kdict[self.KEY_C_TIF_F_MAX] = 0.0
 
         # ------------------------------
 
         self.class_regions = {k: {} for k in self.classes}
 
-        for k, kdict in self.classes.items():
-            kdict[self.KEY_C_MIN_R] = self._max_region
-            kdict[self.KEY_C_MAX_R] = self._min_region
-
-        for i, r in enumerate(final_X):
-            k = final_y[i]
+        for i, r in enumerate(base_regions):
+            k = ybase[i]
 
             if r in self.class_regions[k]:
                 self.class_regions[k][r][self.KEY_CR_COUNT_X] += 1
-
             else:
-                self.class_regions[k][r] = {self.KEY_CR_COUNT_X: 1}
+                self.class_regions[k][r] = {
+                    self.KEY_CR_COUNT_X: 1,
+                    self.KEY_CR_COUNT_X_GEN: 0,
+                }
 
+        # ------------------------------
+
+        for i, r in enumerate(gen_regions):
+
+            if r in self.regions:
+                self.regions[r][self.KEY_R_COUNT_X_GEN] = quantity
+            else:
+                self.regions[r] = {
+                    self.KEY_R_COUNT_X: 0,
+                    self.KEY_R_COUNT_X_GEN: quantity,
+                }
+
+            for j, p in enumerate(r):
+                self.projections[j][p][self.KEY_P_COUNT_R] += 1
+
+                # if self.KEY_P_COUNT_X_GEN in self.projections[j][p]:
+                #     self.projections[j][p][self.KEY_P_COUNT_X_GEN] += quantity
+                # else:
+                #     self.projections[j][p][self.KEY_P_COUNT_X_GEN] = quantity
+
+                if self.KEY_P_COUNT_X_GEN in self.projections[j][p]:
+                    while p != 0:
+                        self.projections[j][p][self.KEY_P_COUNT_X_GEN] += quantity
+                        p = p // 10
+
+                else:
+                    while p != 0:
+                        if self.KEY_P_COUNT_X_GEN in self.projections[j][p]:
+                            self.projections[j][p][self.KEY_P_COUNT_X_GEN] += quantity
+                        else:
+                            self.projections[j][p][self.KEY_P_COUNT_X_GEN] = quantity
+                        p = p // 10
+
+            for k in ygen[i : i + quantity]:
+
+                if r in self.class_regions[k]:
+                    self.class_regions[k][r][self.KEY_CR_COUNT_X_GEN] += 1
+                else:
+                    self.class_regions[k][r] = {
+                        self.KEY_CR_COUNT_X: 0,
+                        self.KEY_CR_COUNT_X_GEN: 1,
+                    }
+
+        # ------------------------------
+
+        for k, kdict in self.classes.items():
+            kdict[self.KEY_C_COUNT_R] = len(self.class_regions[k])
+
+        self.info[self.KEY_I_COUNT_R] += len(gen_regions)
+
+        # ------------------------------
+
+        self.class_projections = {
+            k: {j: {} for j in self.features} for k in self.classes
+        }
+
+        for k, kjpdict in self.class_projections.items():
+            kdict = self.classes[k]
+
+            for r in self.class_regions[k]:
+
+                # Include both base_regions and gen_regions for min and max region
                 if r < self.classes[k][self.KEY_C_MIN_R]:
                     self.classes[k][self.KEY_C_MIN_R] = r
 
                 elif r > self.classes[k][self.KEY_C_MAX_R]:
                     self.classes[k][self.KEY_C_MAX_R] = r
 
-        for k, kdict in self.classes.items():
-            kdict[self.KEY_C_COUNT_R] = len(self.class_regions[k])
+                for j, p in enumerate(r):
 
-    def __call__(self, X, out_by_tuple=False):
-        try:
-            out_by_tuple = bool(out_by_tuple)
-        except Exception as e:
-            raise TypeError("The 'out_by_tuple' argument must be a boolean") from e
+                    # Temporary value stored in Truth: (p int k)
+                    if p in kjpdict[j]:
+                        while p != 0:
+                            kjpdict[j][p][self.KEY_CP_TIF_T] += 1
+                            p = p // 10
 
-        # The out_by_tuple argument to the convert function must always be True here
-        X = self.convert(X, out_by_tuple=True)
+                    else:
+                        while p != 0:
+                            if p in kjpdict[j]:
+                                kjpdict[j][p][self.KEY_CP_TIF_T] += 1
+                            else:
+                                kjpdict[j][p] = {self.KEY_CP_TIF_T: 1}
+                            p = p // 10
 
-        if out_by_tuple:
-            res = []
-            for r in X:
-                for k, kdict in self.class_regions.items():
-                    if r in kdict:
-                        res.append(k)
-                        break
+            for j, jpdict in kjpdict.items():
+                for p, pdict in jpdict.items():
 
-        else:
-            res = np.empty(shape=(len(X),), dtype=int)
-            for i, r in enumerate(X):
-                for k, kdict in self.class_regions.items():
-                    if r in kdict:
-                        res[i] = k
-                        break
+                    # Indeterminacy = (Np int k') / Np
+                    # Calculated via: (Np - (Np int k)) / Np
+                    pdict[self.KEY_CP_TIF_I] = 0.0
+                    divisor = 0
 
-        return res
+                    for temp in (p + 1, p - 1):
+                        if temp in jpdict:
 
-    def predict(self, X, out_by_tuple=False):
-        return self(X, out_by_tuple)
+                            pdict[self.KEY_CP_TIF_I] += (
+                                self.projections[j][temp][self.KEY_P_COUNT_R]
+                                - jpdict[temp][self.KEY_CP_TIF_T]
+                            )
+                            divisor += self.projections[j][temp][self.KEY_P_COUNT_R]
 
-    def save(self, filepath=None):
-        res = super().save(filepath=None)
+                    if divisor != 0:
+                        pdict[self.KEY_CP_TIF_I] /= divisor
 
-        res["type"] = "datacard"
-        res["hexdigest"]["datacard"] = self.__hexdigest()
+                    if pdict[self.KEY_CP_TIF_I] < kdict[self.KEY_C_TIF_I_MIN]:
+                        kdict[self.KEY_C_TIF_I_MIN] = pdict[self.KEY_CP_TIF_I]
 
-        res["info"][self.KEY_I_COUNT_C] = self.info[self.KEY_I_COUNT_C]
+                    elif pdict[self.KEY_CP_TIF_I] > kdict[self.KEY_C_TIF_I_MAX]:
+                        kdict[self.KEY_C_TIF_I_MAX] = pdict[self.KEY_CP_TIF_I]
 
-        res["classes"] = {
-            k: {
-                self.KEY_C_INIT: kdict[self.KEY_C_INIT],
-                self.KEY_C_NAME: kdict[self.KEY_C_NAME],
-                self.KEY_C_COUNT_X: kdict[self.KEY_C_COUNT_X],
-                self.KEY_C_COUNT_R: kdict[self.KEY_C_COUNT_R],
-                self.KEY_C_MIN_R: str(kdict[self.KEY_C_MIN_R]),
-                self.KEY_C_MAX_R: str(kdict[self.KEY_C_MAX_R]),
-            }
-            for k, kdict in self.classes.items()
-        }
+                    if (
+                        pdict[self.KEY_CP_TIF_I]
+                        < self.features[j][self.KEY_F_TIF_I_MIN]
+                    ):
+                        self.features[j][self.KEY_F_TIF_I_MIN] = pdict[
+                            self.KEY_CP_TIF_I
+                        ]
 
-        for k, krdict in self.class_regions.items():
-            for r, rdict in krdict.items():
-                r = str(r)
+                    elif (
+                        pdict[self.KEY_CP_TIF_I]
+                        > self.features[j][self.KEY_F_TIF_I_MAX]
+                    ):
+                        self.features[j][self.KEY_F_TIF_I_MAX] = pdict[
+                            self.KEY_CP_TIF_I
+                        ]
 
-                if self.KEY_R_COUNT_CR_X in res["regions"][r]:
-                    res["regions"][r][self.KEY_R_COUNT_CR_X][k] = {
-                        self.KEY_CR_COUNT_X: rdict[self.KEY_CR_COUNT_X]
-                    }
+                    # Falsity = (p int k') / k'
+                    # Calculated via: (p - (p int k)) / (total - k)
+                    pdict[self.KEY_CP_TIF_F] = (
+                        self.projections[j][p][self.KEY_P_COUNT_R]
+                        - pdict[self.KEY_CP_TIF_T]
+                    )
+                    divisor = self.info[self.KEY_I_COUNT_R] - kdict[self.KEY_C_COUNT_R]
 
-                else:
-                    res["regions"][r][self.KEY_R_COUNT_CR_X] = {
-                        k: {self.KEY_CR_COUNT_X: rdict[self.KEY_CR_COUNT_X]}
-                    }
+                    if divisor != 0:
+                        pdict[self.KEY_CP_TIF_F] /= divisor
 
-        if filepath is not None:
-            try:
-                with open(filepath, "w", encoding="utf-8") as f:
-                    json.dump(res, f, sort_keys=True)
+                    if pdict[self.KEY_CP_TIF_F] < kdict[self.KEY_C_TIF_F_MIN]:
+                        kdict[self.KEY_C_TIF_F_MIN] = pdict[self.KEY_CP_TIF_F]
 
-            except Exception as e:
-                raise ValueError(
-                    "This Card could not be saved to the 'filepath' argument"
-                ) from e
+                    elif pdict[self.KEY_CP_TIF_F] > kdict[self.KEY_C_TIF_F_MAX]:
+                        kdict[self.KEY_C_TIF_F_MAX] = pdict[self.KEY_CP_TIF_F]
 
-        return res
+                    if (
+                        pdict[self.KEY_CP_TIF_F]
+                        < self.features[j][self.KEY_F_TIF_F_MIN]
+                    ):
+                        self.features[j][self.KEY_F_TIF_F_MIN] = pdict[
+                            self.KEY_CP_TIF_F
+                        ]
+
+                    elif (
+                        pdict[self.KEY_CP_TIF_F]
+                        > self.features[j][self.KEY_F_TIF_F_MAX]
+                    ):
+                        self.features[j][self.KEY_F_TIF_F_MAX] = pdict[
+                            self.KEY_CP_TIF_F
+                        ]
+
+            for j, jpdict in kjpdict.items():
+                for p, pdict in jpdict.items():
+
+                    # Truth = (p int k) / p
+                    # Only calculated after temporary value is safely used in I and F
+                    pdict[self.KEY_CP_TIF_T] /= self.projections[j][p][
+                        self.KEY_P_COUNT_R
+                    ]
+
+                    if pdict[self.KEY_CP_TIF_T] < kdict[self.KEY_C_TIF_T_MIN]:
+                        kdict[self.KEY_C_TIF_T_MIN] = pdict[self.KEY_CP_TIF_T]
+
+                    elif pdict[self.KEY_CP_TIF_T] > kdict[self.KEY_C_TIF_T_MAX]:
+                        kdict[self.KEY_C_TIF_T_MAX] = pdict[self.KEY_CP_TIF_T]
+
+                    if (
+                        pdict[self.KEY_CP_TIF_T]
+                        < self.features[j][self.KEY_F_TIF_T_MIN]
+                    ):
+                        self.features[j][self.KEY_F_TIF_T_MIN] = pdict[
+                            self.KEY_CP_TIF_T
+                        ]
+
+                    elif (
+                        pdict[self.KEY_CP_TIF_T]
+                        > self.features[j][self.KEY_F_TIF_T_MAX]
+                    ):
+                        self.features[j][self.KEY_F_TIF_T_MAX] = pdict[
+                            self.KEY_CP_TIF_T
+                        ]
 
     def summary(self, plotter=None, features=None, classes=None):
 
@@ -547,6 +1213,8 @@ class ModelCard(Card):
 
                 if plotter:
                     plotter = Plotter()
+                else:
+                    plotter = None
 
         if classes is None:
             classes = [k for k in range(len(self.classes))]
@@ -555,7 +1223,7 @@ class ModelCard(Card):
                 classes = [int(item) for item in classes]
             except Exception as e:
                 raise TypeError(
-                    "The 'classes' argument must be an array-like of class indexes"
+                    "The 'classes' argument must be an array-like of class indices"
                 ) from e
 
             if len(classes) == 0:
@@ -564,18 +1232,28 @@ class ModelCard(Card):
             for k in classes:
                 if k not in self.classes:
                     raise ValueError(
-                        "The 'classes' argument contains invalid class indexes"
+                        "The 'classes' argument contains invalid class indices"
                     )
 
         if features is None:
             features = [j for j in range(len(self.features))]
 
+            # # Include base_regions, but exclude gen_regions from visualization
+            # miniregions = {
+            #     k: {
+            #         r: rdict[self.KEY_CR_COUNT_X]
+            #         for r, rdict in krdict.items()
+            #         if rdict[self.KEY_CR_COUNT_X] != 0
+            #     }
+            #     for k, krdict in self.class_regions.items()
+            # }
+
             miniregions = {
                 k: {
-                    r: rdict[self.KEY_CR_COUNT_X]
-                    for r, rdict in self.class_regions[k].items()
+                    r: rdict[self.KEY_CR_COUNT_X] + rdict[self.KEY_CR_COUNT_X_GEN]
+                    for r, rdict in krdict.items()
                 }
-                for k in classes
+                for k, krdict in self.class_regions.items()
             }
 
         else:
@@ -583,7 +1261,7 @@ class ModelCard(Card):
                 features = [int(item) for item in features]
             except Exception as e:
                 raise TypeError(
-                    "The 'features' argument must be an array-like of feature indexes"
+                    "The 'features' argument must be an array-like of feature indices"
                 ) from e
 
             if len(features) == 0:
@@ -592,22 +1270,40 @@ class ModelCard(Card):
             for j in features:
                 if j not in self.features:
                     raise ValueError(
-                        "The 'features' argument contains invalid feature indexes"
+                        "The 'features' argument contains invalid feature indices"
                     )
 
             miniregions = {k: {} for k in classes}
 
             for k in classes:
                 for r, rdict in self.class_regions[k].items():
+
+                    # # Include base_regions, but exclude gen_regions from visualization
+                    # if rdict[self.KEY_CR_COUNT_X] != 0:
+                    #     tup = tuple(r[j] for j in features)
+                    #     if tup in miniregions[k]:
+                    #         miniregions[k][tup] += rdict[self.KEY_CR_COUNT_X]
+                    #     else:
+                    #         miniregions[k][tup] = rdict[self.KEY_CR_COUNT_X]
+
                     tup = tuple(r[j] for j in features)
 
                     if tup in miniregions[k]:
-                        miniregions[k][tup] += rdict[self.KEY_CR_COUNT_X]
+                        miniregions[k][tup] += (
+                            rdict[self.KEY_CR_COUNT_X] + rdict[self.KEY_CR_COUNT_X_GEN]
+                        )
                     else:
-                        miniregions[k][tup] = rdict[self.KEY_CR_COUNT_X]
+                        miniregions[k][tup] = (
+                            rdict[self.KEY_CR_COUNT_X] + rdict[self.KEY_CR_COUNT_X_GEN]
+                        )
 
         if plotter is not None:
-            alpha_scaling = 0.8 / self.info[self.KEY_I_COUNT_X]
+            # # Include base_regions, but exclude gen_regions from visualization
+            # alpha_scaling = 0.8 / self.info[self.KEY_I_COUNT_X]
+
+            alpha_scaling = 0.8 / (
+                self.info[self.KEY_I_COUNT_X] + self.info[self.KEY_I_COUNT_X_GEN]
+            )
 
             minilines = {k: {} for k in classes}
 

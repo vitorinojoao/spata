@@ -1,0 +1,6 @@
+# gitattributes
+text=auto
+
+# Read the Docs files
+.readthedocs.yaml text eol=lf
+docs/** text eol=lf

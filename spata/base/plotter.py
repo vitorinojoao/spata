@@ -29,14 +29,14 @@ class Plotter:
 
     CONFIG_PLT_TICK_VALUES = (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)
     CONFIG_PLT_TICK_LABELS = (
-        "\u03bc-3.5\u03c3",
-        "\u03bc-2.5\u03c3",
-        "\u03bc-1.5\u03c3",
-        "\u03bc-0.5\u03c3",
-        "\u03bc0.5\u03c3",
-        "\u03bc1.5\u03c3",
-        "\u03bc2.5\u03c3",
-        "\u03bc3.5\u03c3",
+        "-3.5\u03c3",  # "\u03bc-3.5\u03c3",
+        "-2.5\u03c3",  # "\u03bc-2.5\u03c3",
+        "-1.5\u03c3",  # "\u03bc-1.5\u03c3",
+        "-0.5\u03c3",  # "\u03bc-0.5\u03c3",
+        "+0.5\u03c3",  # "\u03bc+0.5\u03c3",
+        "+1.5\u03c3",  # "\u03bc+1.5\u03c3",
+        "+2.5\u03c3",  # "\u03bc+2.5\u03c3",
+        "+3.5\u03c3",  # "\u03bc+3.5\u03c3",
     )
 
     def __init__(
@@ -62,7 +62,7 @@ class Plotter:
         except Exception:
             raise ImportError(
                 "The Plotter object requires the 'matplotlib' package. "
-                + "Please install optional dependencies with 'pip install spata[plots]'"
+                + "Please install this optional dependency with 'pip install spata[plots]'"
             )
 
         if self.CONFIG_PLT_RADAR_AXES not in projections.get_projection_names():
