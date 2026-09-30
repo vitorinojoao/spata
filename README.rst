@@ -24,7 +24,7 @@ Each feature (column) is converted into a set of hierarchical **projections**, a
 
 It is saved in the following JSON structure:
 
-.. code:: json
+.. code:: python
 
     {
         "type": "spata",
@@ -92,7 +92,7 @@ Since each **projection** of each **feature** can have a different effect across
 
 New fields are added to the JSON structure:
 
-.. code:: json
+.. code:: python
 
     {
         "type": "spata",
@@ -191,19 +191,19 @@ To save and visualize the analysis, you can use the following functions:
 
 .. code:: python
 
-    # Create a base card with custom granularity level
-    X_train
+    # Create a base card with custom granularity for the discrete space
+    # Using X_train
     card = Card(X_train, granularity=3, name="This is SPATA", keep_base=True)
 
     # Analyze the regions of a tabular dataset
-    y_train
+    # Using y_train
     d_card = DataCard(card, y_train, classification=True)
     
     d_json = d_card.save(filepath="d_card.json")
     d_summary, d_fig = d_card.summary(plotter=True, features=None, classes=None)
 
     # Analyze all the possible regions of a model's decision boundaries
-    model_prediction_function
+    # Using model_prediction_function
     m_card = ModelCard(card, model_prediction_function, classification=True)
 
     m_json = m_card.save(filepath="m_card.json")
@@ -213,10 +213,12 @@ To perform synthetic data generation, you can use the following functions:
 
 .. code:: python
 
-    # Generate only for specific regions
-    X_test
+    # Convert new data into the discrete space
+    # Using X_test
     regions = card.convert(X_test)
-    X_generated = card.generate(regions, quantity=9, realistic=True)
+
+    # Generate only for specific regions
+    X_test_gen = card.generate(regions, quantity=9, realistic=True)
 
     # Generate across all the possible regions
-    X_generated = card.generate(card.permutate(), quantity=9, realistic=True)
+    X_gen = card.generate(card.permutate(), quantity=9, realistic=True)
