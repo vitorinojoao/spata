@@ -1,7 +1,7 @@
 This is SPATA
 =============
 
-A deterministic method to analyze the statistical patterns of tabular datasets and the decision boundaries of machine learning models.
+A method to analyze the statistical patterns of tabular datasets and the decision boundaries of machine learning models.
 
 -----
 
@@ -18,11 +18,11 @@ Install it from the Python Package Index: `https://pypi.org/project/spata <https
 How it works
 ------------
 
-The summarization of any tabular dataset or model is provided in a **SPATA Card**, which defines a domain-independent representation.
+A **SPATA Card** provides a domain-independent representation of any tabular dataset or ML model, in a systematic and deterministic manner.
 
-Each feature (column) is converted into a set of hierarchical **projections**, and all the data instances (rows) are aggregated into **regions** of a discrete space.
+Each feature (column) is mapped into a set of hierarchical **projections**, and all the data instances (rows) are summarized as **regions** of a discrete space.
 
-It is saved in the following JSON structure:
+It can be saved in the following JSON structure:
 
 .. code:: python
 
@@ -31,16 +31,17 @@ It is saved in the following JSON structure:
         "subtype": "card",
         "hexdigest": hash of base Card object,
         "subhexdigest": hash of base Card object,
+        "version": str of package version,
+        "timestamp": int of creation timestamp,
         "info": {
             "name": str,
-            "timestamp": int,
             "granularity": int,
             "dtype_optimized": numpy.dtype for "int8" or "int16" or "int32",
             "dtype_safe": numpy.dtype for "int8" or "int16" or "int32" or "int64",
             "n_features": int,
             "n_projections": int,
-            "n_inverses": int,
             "n_regions": int,
+            "n_instances": int,
         },
         "features": {
             f1: {
@@ -60,8 +61,8 @@ It is saved in the following JSON structure:
                 p1: {
                     "bin_min": float,
                     "bin_max": float,
-                    "n_inverses": int,
                     "n_regions": int,
+                    "n_instances": int,
                 },
                 p2: { ... },
                 ...
@@ -75,7 +76,7 @@ It is saved in the following JSON structure:
         },
         "regions": {
             (p1, p1, ...): {
-                "n_inverses": int,
+                "n_instances": int,
             },
             (p1, p2, ...): { ... },
             (p2, p1, ...): { ... },
@@ -84,34 +85,42 @@ It is saved in the following JSON structure:
         }
     }
 
-The analysis of the regions of a tabular dataset is provided in a **SPATA Data Card**, using its target labels.
+The analysis of the existing regions of a tabular dataset is provided in a **SPATA Data Card**, using its target labels.
 
-The analysis of all the possible regions of a model's decision boundaries is provided in a **SPATA Model Card**, using its prediction function.
+The analysis of all possible regions of an ML model's decision boundaries is provided in a **SPATA Model Card**, using its predictions for synthetic data instances.
 
-Since each **projection** of each **feature** can have a different effect across each **class**, independent neutrosophic sets are computed with Truth, Indeterminacy and Falsity values.
+Since each **projection** of each **feature** can have a different effect across each **class**, individual neutrosophic Scores are calculated with Truth, Indeterminacy and Falsity values.
 
 New fields are added to the JSON structure:
 
 .. code:: python
 
     {
-        "type": "spata",
         "subtype": "datacard" or "modelcard",
-        "hexdigest": hash of base Card object,
         "subhexdigest": hash of DataCard or ModelCard object,
         "info": {
             "n_classes": int,
-            "n_generated": int,
+            "n_instances_generated": int,
             ...
         },
         "features": {
             f1: {
+                "score_min": float,
+                "score_max": float,
+                "score_mean": float,
+                "score_std": float,
                 "truth_min": float,
                 "truth_max": float,
+                "truth_mean": float,
+                "truth_std": float,
                 "indeterminacy_min": float,
                 "indeterminacy_max": float,
+                "indeterminacy_mean": float,
+                "indeterminacy_std": float,
                 "falsity_min": float,
                 "falsity_max": float,
+                "falsity_mean": float,
+                "falsity_std": float,
                 ...
             },
             ...
@@ -120,17 +129,27 @@ New fields are added to the JSON structure:
             k1: {
                 "name": str,
                 "init": "inferred" or "configured",
-                "truth_min": float,
-                "truth_max": float,
-                "indeterminacy_min": float,
-                "indeterminacy_max": float,
-                "falsity_min": float,
-                "falsity_max": float,
                 "n_regions": int,
                 "region_min": (p1, p1, ...),
                 "region_max": (p2, p2, ...),
-                "n_inverses": int,
-                "n_generated": int,
+                "n_instances": int,
+                "n_instances_generated": int,
+                "score_min": float,
+                "score_max": float,
+                "score_mean": float,
+                "score_std": float,
+                "truth_min": float,
+                "truth_max": float,
+                "truth_mean": float,
+                "truth_std": float,
+                "indeterminacy_min": float,
+                "indeterminacy_max": float,
+                "indeterminacy_mean": float,
+                "indeterminacy_std": float,
+                "falsity_min": float,
+                "falsity_max": float,
+                "falsity_mean": float,
+                "falsity_std": float,
             },
             k2: { ... },
             ...
@@ -138,9 +157,10 @@ New fields are added to the JSON structure:
         "projections": {
             f1: {
                 p1: {
-                    "n_generated": int,
+                    "n_instances_generated": int,
                     "class_projections": {
                         k1: {
+                            "score": float,
                             "truth": float,
                             "indeterminacy": float,
                             "falsity": float,
@@ -156,11 +176,11 @@ New fields are added to the JSON structure:
         },
         "regions": {
             (p1, p1, ...): {
-                "n_generated": int,
+                "n_instances_generated": int,
                 "class_regions": {
                     k1: {
-                        "n_inverses": int,
-                        "n_generated": int,
+                        "n_instances": int,
+                        "n_instances_generated": int,
                     },
                     k2: { ... },
                     ...
@@ -171,14 +191,12 @@ New fields are added to the JSON structure:
         }
     }
 
-(Note: "n_generated" fields are only available in a ModelCard)
-
 -----
 
 How to use
 ----------
 
-This package provides an optimized open-source implementation of SPATA, and an additional Plotter object for interactive visualization:
+This package provides an optimized open-source implementation of SPATA, and a configurable Plotter object for interactive visualization:
 
 .. code:: python
 
@@ -187,38 +205,71 @@ This package provides an optimized open-source implementation of SPATA, and an a
     from spata.data import DataCard
     from spata.model import ModelCard
 
-To save and visualize the analysis, you can use the following functions:
+You can create, save and visualize the cards:
 
 .. code:: python
 
-    # Create a base card with custom granularity for the discrete space
+    # Create a base card, with a custom granularity for the discrete space
     # Using X_train
-    card = Card(X_train, granularity=3, name="This is SPATA", keep_base=True)
+    b_card = Card(X_train, granularity=3, name="This is SPATA", n_jobs=False, keep_base=True)
 
-    # Analyze the regions of a tabular dataset
+    # Analyze the existing regions of a tabular dataset
     # Using y_train
-    d_card = DataCard(card, y_train, classification=True)
+    d_card = DataCard(b_card, y_train, classification=True)
     
-    d_json = d_card.save(filepath="d_card.json")
-    d_summary, d_fig = d_card.summary(plotter=True, features=None, classes=None)
+    # Analyze all possible regions of a model's decision boundaries
+    # Using model_predict_function
+    m_card = ModelCard(b_card, model_predict_function, classification=True)
 
-    # Analyze all the possible regions of a model's decision boundaries
-    # Using model_prediction_function
-    m_card = ModelCard(card, model_prediction_function, classification=True)
+    # Save in JSON files
+    b_json = b_card.save(filepath="./b_card.json")
+    d_json = d_card.save(filepath="./d_card.json")
+    m_json = m_card.save(filepath="./m_card.json")
 
-    m_json = m_card.save(filepath="m_card.json")
-    m_summary, m_fig = m_card.summary(plotter=True, features=None, classes=None)
+    # Visualize in charts, with specific features and/or classes
+    b_fig = b_card.plot(plotter=None, features=None)
+    d_fig = d_card.plot(plotter=None, features=None, classes=None)
+    m_fig = m_card.plot(plotter=None, features=None, classes=None)
 
-To perform synthetic data generation, you can use the following functions:
+You can filter a card's own regions, and also convert new data instances:
 
 .. code:: python
 
-    # Convert new data into the discrete space
+    # Filter regions, with specific features
+    uniques, inverse, counts = b_card.unique_regions(
+        features=None,
+        return_inverse=True, return_counts=True,
+    )
+
+    # Filter regions, grouped per class, with specific features and/or classes
+    uniques_per_k, inverse_per_k, counts_per_k = d_card.unique_class_regions(
+        features=None, classes=None,
+        return_inverse=True, return_counts=True,
+    )
+
+    # Convert new data instances into regions of the discrete space
     # Using X_test
-    regions = card.convert(X_test)
+    new_regions = b_card.convert(X_test)
 
-    # Generate only for specific regions
-    X_test_gen = card.generate(regions, quantity=9, realistic=True)
+    # Filter converted regions, grouped per class, with specific features and/or classes
+    # Using y_test
+    new_uniques_per_k, new_inverse_per_k, new_counts_per_k = d_card.unique_class_regions(
+        features=None, classes=None,
+        regions=new_regions, y=y_test,
+        return_inverse=True, return_counts=True,
+    )
 
-    # Generate across all the possible regions
-    X_gen = card.generate(card.permutate(), quantity=9, realistic=True)
+You can perform reproducible synthetic data generation:
+
+.. code:: python
+
+    # Generate a full dataset, with all permutated projections
+    gen_X_train = b_card.generate(b_card.permutate(), quantity=9, realistic=True)
+    
+    # Generate for a class, with its specific regions
+    gen_X_of_k0 = d_card.generate(d_card.class_regions[0], quantity=9, realistic=True)
+
+    # Generate for converted regions
+    gen_X_test = b_card.generate(new_regions, quantity=9, realistic=True)
+
+Note: "class_projections" and "class_regions" dictionaries can be directly accessed as DataCard and ModelCard object attributes, but "n_instances_generated" fields are only available in ModelCard objects.

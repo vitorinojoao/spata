@@ -2,7 +2,9 @@
 
 import json
 import numpy as np
-from spata.base.card import Card
+
+from spata.base.card import Card, analyze_recursive
+from spata.base.plotter import Plotter
 
 
 class DataCard(Card):
@@ -17,33 +19,54 @@ class DataCard(Card):
 
     KEY_I_COUNT_C = "n_classes"
 
+    KEY_F_TIF_SCORE_MIN = "score_min"
+    KEY_F_TIF_SCORE_MAX = "score_max"
+    KEY_F_TIF_SCORE_MEAN = "score_mean"
+    KEY_F_TIF_SCORE_STD = "score_std"
     KEY_F_TIF_T_MIN = "truth_min"
     KEY_F_TIF_T_MAX = "truth_max"
+    KEY_F_TIF_T_MEAN = "truth_mean"
+    KEY_F_TIF_T_STD = "truth_std"
     KEY_F_TIF_I_MIN = "indeterminacy_min"
     KEY_F_TIF_I_MAX = "indeterminacy_max"
+    KEY_F_TIF_I_MEAN = "indeterminacy_mean"
+    KEY_F_TIF_I_STD = "indeterminacy_std"
     KEY_F_TIF_F_MIN = "falsity_min"
     KEY_F_TIF_F_MAX = "falsity_max"
+    KEY_F_TIF_F_MEAN = "falsity_mean"
+    KEY_F_TIF_F_STD = "falsity_std"
 
     KEY_C_INIT = "init"
     KEY_C_NAME = "name"
-    KEY_C_TIF_T_MIN = "truth_min"
-    KEY_C_TIF_T_MAX = "truth_max"
-    KEY_C_TIF_I_MIN = "indeterminacy_min"
-    KEY_C_TIF_I_MAX = "indeterminacy_max"
-    KEY_C_TIF_F_MIN = "falsity_min"
-    KEY_C_TIF_F_MAX = "falsity_max"
-    KEY_C_COUNT_X = "n_inverses"
     KEY_C_COUNT_R = "n_regions"
     KEY_C_MIN_R = "region_min"
     KEY_C_MAX_R = "region_max"
+    KEY_C_COUNT_X = "n_instances"
+    KEY_C_TIF_SCORE_MIN = "score_min"
+    KEY_C_TIF_SCORE_MAX = "score_max"
+    KEY_C_TIF_SCORE_MEAN = "score_mean"
+    KEY_C_TIF_SCORE_STD = "score_std"
+    KEY_C_TIF_T_MIN = "truth_min"
+    KEY_C_TIF_T_MAX = "truth_max"
+    KEY_C_TIF_T_MEAN = "truth_mean"
+    KEY_C_TIF_T_STD = "truth_std"
+    KEY_C_TIF_I_MIN = "indeterminacy_min"
+    KEY_C_TIF_I_MAX = "indeterminacy_max"
+    KEY_C_TIF_I_MEAN = "indeterminacy_mean"
+    KEY_C_TIF_I_STD = "indeterminacy_std"
+    KEY_C_TIF_F_MIN = "falsity_min"
+    KEY_C_TIF_F_MAX = "falsity_max"
+    KEY_C_TIF_F_MEAN = "falsity_mean"
+    KEY_C_TIF_F_STD = "falsity_std"
 
     KEY_P_CP = "class_projections"
+    KEY_CP_TIF_SCORE = "score"
     KEY_CP_TIF_T = "truth"
     KEY_CP_TIF_I = "indeterminacy"
     KEY_CP_TIF_F = "falsity"
 
     KEY_R_CR = "class_regions"
-    KEY_CR_COUNT_X = "n_inverses"
+    KEY_CR_COUNT_X = "n_instances"
 
     # ------------------------------
 
@@ -103,39 +126,39 @@ class DataCard(Card):
                 True,
             )
 
-        elif (
-            isinstance(X, dict)
-            and "type" in X
-            and X["type"] == "spata"
-            and "subtype" in X
-            and X["subtype"] == "datacard"
-        ):
-            try:
-                X_classes = {int(k): kdict for k, kdict in X["classes"].items()}
-            except Exception as e:
-                raise ValueError(
-                    "The 'classes' attribute must contain integer-only class indices"
-                ) from e
+        elif isinstance(X, dict) and "type" in X and X["type"] == "spata":
+            if "subtype" in X and X["subtype"] == "datacard":
+                try:
+                    X_classes = {int(k): kdict for k, kdict in X["classes"].items()}
+                except Exception as e:
+                    raise ValueError(
+                        "The 'classes' attribute must contain integer-only class indices"
+                    ) from e
 
-            self.__init_from_dict(
-                self.base["info"],
-                self.base["features"],
-                X_classes,
-                self.base["projections"],
-                self.base["regions"],
-                cnames,
-                False,
-            )
+                self.__init_from_dict(
+                    self.base["info"],
+                    self.base["features"],
+                    X_classes,
+                    self.base["projections"],
+                    self.base["regions"],
+                    cnames,
+                    False,
+                )
+
+            else:
+                raise TypeError(
+                    "The provided JSON/dictionary does not contain a valid DataCard subtype."
+                    + " First, you should create a base Card with the JSON/dictionary."
+                    + " Afterwards, you can create a DataCard with the base Card and additional arguments"
+                )
 
         else:
             self.__init_from_input(self.base, y, cnames, is_classification)
 
-        # ------------------------------
-
-        # Ensure that 'self.base' is always removed in final Data Card
+        # Ensure that 'self.base' is always removed in final DataCard
         delattr(self, "base")
 
-        # ------------------------------
+    # ------------------------------
 
     def __eq__(self, other):
         if not isinstance(other, self.__class__):
@@ -148,6 +171,8 @@ class DataCard(Card):
             return False
 
         return True
+
+    # ------------------------------
 
     def subhexdigest(self):
         if not hasattr(self, "__subhexdigest"):
@@ -168,6 +193,8 @@ class DataCard(Card):
 
         return self.__subhexdigest
 
+    # ------------------------------
+
     def save(self, filepath=None):
         res = super().save(filepath=None)
 
@@ -177,27 +204,55 @@ class DataCard(Card):
         res["info"][self.KEY_I_COUNT_C] = self.info[self.KEY_I_COUNT_C]
 
         for j, jdict in self.features.items():
+            res["features"][j][self.KEY_F_TIF_SCORE_MIN] = jdict[
+                self.KEY_F_TIF_SCORE_MIN
+            ]
+            res["features"][j][self.KEY_F_TIF_SCORE_MAX] = jdict[
+                self.KEY_F_TIF_SCORE_MAX
+            ]
+            res["features"][j][self.KEY_F_TIF_SCORE_MEAN] = jdict[
+                self.KEY_F_TIF_SCORE_MEAN
+            ]
+            res["features"][j][self.KEY_F_TIF_SCORE_STD] = jdict[
+                self.KEY_F_TIF_SCORE_STD
+            ]
             res["features"][j][self.KEY_F_TIF_T_MIN] = jdict[self.KEY_F_TIF_T_MIN]
             res["features"][j][self.KEY_F_TIF_T_MAX] = jdict[self.KEY_F_TIF_T_MAX]
+            res["features"][j][self.KEY_F_TIF_T_MEAN] = jdict[self.KEY_F_TIF_T_MEAN]
+            res["features"][j][self.KEY_F_TIF_T_STD] = jdict[self.KEY_F_TIF_T_STD]
             res["features"][j][self.KEY_F_TIF_I_MIN] = jdict[self.KEY_F_TIF_I_MIN]
             res["features"][j][self.KEY_F_TIF_I_MAX] = jdict[self.KEY_F_TIF_I_MAX]
+            res["features"][j][self.KEY_F_TIF_I_MEAN] = jdict[self.KEY_F_TIF_I_MEAN]
+            res["features"][j][self.KEY_F_TIF_I_STD] = jdict[self.KEY_F_TIF_I_STD]
             res["features"][j][self.KEY_F_TIF_F_MIN] = jdict[self.KEY_F_TIF_F_MIN]
             res["features"][j][self.KEY_F_TIF_F_MAX] = jdict[self.KEY_F_TIF_F_MAX]
+            res["features"][j][self.KEY_F_TIF_F_MEAN] = jdict[self.KEY_F_TIF_F_MEAN]
+            res["features"][j][self.KEY_F_TIF_F_STD] = jdict[self.KEY_F_TIF_F_STD]
 
         res["classes"] = {
             k: {
                 self.KEY_C_INIT: kdict[self.KEY_C_INIT],
                 self.KEY_C_NAME: kdict[self.KEY_C_NAME],
-                self.KEY_C_COUNT_X: kdict[self.KEY_C_COUNT_X],
                 self.KEY_C_COUNT_R: kdict[self.KEY_C_COUNT_R],
                 self.KEY_C_MIN_R: str(kdict[self.KEY_C_MIN_R]),
                 self.KEY_C_MAX_R: str(kdict[self.KEY_C_MAX_R]),
+                self.KEY_C_COUNT_X: kdict[self.KEY_C_COUNT_X],
+                self.KEY_C_TIF_SCORE_MIN: kdict[self.KEY_C_TIF_SCORE_MIN],
+                self.KEY_C_TIF_SCORE_MAX: kdict[self.KEY_C_TIF_SCORE_MAX],
+                self.KEY_C_TIF_SCORE_MEAN: kdict[self.KEY_C_TIF_SCORE_MEAN],
+                self.KEY_C_TIF_SCORE_STD: kdict[self.KEY_C_TIF_SCORE_STD],
                 self.KEY_C_TIF_T_MIN: kdict[self.KEY_C_TIF_T_MIN],
                 self.KEY_C_TIF_T_MAX: kdict[self.KEY_C_TIF_T_MAX],
+                self.KEY_C_TIF_T_MEAN: kdict[self.KEY_C_TIF_T_MEAN],
+                self.KEY_C_TIF_T_STD: kdict[self.KEY_C_TIF_T_STD],
                 self.KEY_C_TIF_I_MIN: kdict[self.KEY_C_TIF_I_MIN],
                 self.KEY_C_TIF_I_MAX: kdict[self.KEY_C_TIF_I_MAX],
+                self.KEY_C_TIF_I_MEAN: kdict[self.KEY_C_TIF_I_MEAN],
+                self.KEY_C_TIF_I_STD: kdict[self.KEY_C_TIF_I_STD],
                 self.KEY_C_TIF_F_MIN: kdict[self.KEY_C_TIF_F_MIN],
                 self.KEY_C_TIF_F_MAX: kdict[self.KEY_C_TIF_F_MAX],
+                self.KEY_C_TIF_F_MEAN: kdict[self.KEY_C_TIF_F_MEAN],
+                self.KEY_C_TIF_F_STD: kdict[self.KEY_C_TIF_F_STD],
             }
             for k, kdict in self.classes.items()
         }
@@ -207,6 +262,9 @@ class DataCard(Card):
 
                 res["projections"][j][p][self.KEY_P_CP] = {
                     k: {
+                        self.KEY_CP_TIF_SCORE: self.class_projections[k][j][p][
+                            self.KEY_CP_TIF_SCORE
+                        ],
                         self.KEY_CP_TIF_T: self.class_projections[k][j][p][
                             self.KEY_CP_TIF_T
                         ],
@@ -240,6 +298,474 @@ class DataCard(Card):
                 ) from e
 
         return res
+
+    # ------------------------------
+
+    def plot(self, plotter=None, features=None, classes=None):
+        if plotter is None:
+            plotter = Plotter()
+
+        elif not isinstance(plotter, Plotter):
+            raise TypeError(
+                "The 'plotter' argument must be a custom Plotter object,"
+                + " or None to use the default plot configuration"
+            )
+
+        kregions, kcounts = self.unique_class_regions(
+            features=features, classes=classes, return_counts=True
+        )
+
+        if features is None:
+            features = list(self.features.keys())
+
+        if classes is None:
+            classes = list(self.classes.keys())
+
+        alpha_scaling = 0.8 / self.info[self.KEY_I_COUNT_X]
+
+        klines = []
+
+        for miniregions, minicounts in zip(kregions, kcounts):
+
+            minilines = {}
+
+            for r, count in zip(miniregions, minicounts):
+                for minij in range(len(features)):
+                    minitup = [0 for _ in range(len(features))]
+
+                    if minij == 0:
+                        minitup[0] = r[0]
+                        minitup[-1] = r[-1]
+                    else:
+                        minitup[minij - 1] = r[minij - 1]
+                        minitup[minij] = r[minij]
+
+                    minitup = tuple(minitup)
+
+                    if minitup in minilines:
+                        minilines[minitup] += count
+                    else:
+                        minilines[minitup] = count
+
+            klines.append(minilines)
+
+        fig = plotter(
+            lines=[
+                [[item / self._scaling for item in tup] for tup in minilines]
+                for minilines in klines
+            ],
+            alphas=[
+                [item * alpha_scaling + 0.2 for item in minilines.values()]
+                for minilines in klines
+            ],
+            vertice_labels=[self.features[int(j)][self.KEY_F_NAME] for j in features],
+            button_labels=[self.classes[int(k)][self.KEY_C_NAME] for k in classes],
+            verify=False,
+        )
+
+        return fig
+
+    # ------------------------------
+
+    def unique_class_regions(
+        self,
+        regions=None,
+        features=None,
+        classes=None,
+        y=None,
+        return_inverse=False,
+        return_counts=False,
+    ):
+        return_inverse = bool(return_inverse)
+        return_counts = bool(return_counts)
+        lenself = len(self.features)
+        kignore = -999
+
+        # Keep all features
+        if features is None:
+            features = list(self.features.keys())
+
+        # Filter features
+        else:
+            try:
+                features = [int(item) for item in features]
+            except Exception as e:
+                raise TypeError(
+                    "The 'features' argument must be an array-like of feature indices"
+                ) from e
+
+            if not features or len(features) > lenself:
+                raise ValueError(
+                    "The 'features' argument must be an array-like with valid size"
+                )
+
+            for j in features:
+                if j not in self.features:
+                    raise ValueError(
+                        "The 'features' argument must contain valid feature indices"
+                    )
+
+        # Keep all classes
+        if classes is None:
+            classes = list(self.classes.keys())
+
+        # Filter classes
+        else:
+            try:
+                classes = [int(item) for item in classes]
+            except Exception as e:
+                raise TypeError(
+                    "The 'classes' argument must be an array-like of class indices"
+                ) from e
+
+            if not classes or len(classes) > len(self.classes):
+                raise ValueError(
+                    "The 'classes' argument must be an array-like with valid size"
+                )
+
+            for k in classes:
+                if k not in self.classes:
+                    raise ValueError(
+                        "The 'classes' argument must contain valid class indices"
+                    )
+
+        # Use the regions of this Card
+        if regions is None:
+            # Keep all regions of this Card
+            if len(features) == lenself:
+
+                kregions = [list(self.class_regions[k].keys()) for k in classes]
+
+                if return_inverse:
+                    kinverse = [
+                        list(range(len(self.class_regions[k]))) for k in classes
+                    ]
+
+                if return_counts:
+                    kcounts = [
+                        [
+                            rdict[self.KEY_CR_COUNT_X]
+                            for rdict in self.class_regions[k].values()
+                        ]
+                        for k in classes
+                    ]
+
+            # Filter regions of this Card
+            else:
+                kregions = []
+                if return_inverse:
+                    kinverse = []
+                if return_counts:
+                    kcounts = []
+
+                for k in classes:
+                    miniregions = {}
+
+                    if return_inverse:
+                        miniinverse = []
+                    if return_counts:
+                        minicounts = []
+
+                    i = 0
+                    for r in self.class_regions[k]:
+                        tup = tuple(r[j] for j in features)
+
+                        if tup in miniregions:
+                            if return_inverse:
+                                miniinverse.append(miniregions[tup])
+                            if return_counts:
+                                minicounts[miniregions[tup]] += self.class_regions[k][
+                                    r
+                                ][self.KEY_CR_COUNT_X]
+                        else:
+                            miniregions[tup] = i
+                            if return_inverse:
+                                miniinverse.append(i)
+                            if return_counts:
+                                minicounts.append(
+                                    self.class_regions[k][r][self.KEY_CR_COUNT_X]
+                                )
+                            i += 1
+
+                    kregions.append(list(miniregions.keys()))
+                    if return_inverse:
+                        kinverse.append(miniinverse)
+                    if return_counts:
+                        kcounts.append(minicounts)
+
+            if return_inverse and return_counts:
+                return kregions, kinverse, kcounts
+            elif return_inverse:
+                return kregions, kinverse
+            elif return_counts:
+                return kregions, kcounts
+
+            return kregions
+
+        # Use given regions, checking given y
+        if y is not None:
+            try:
+                y = np.array(y, copy=None, ndmin=1)
+            except Exception as e:
+                raise TypeError(
+                    "The 'y' argument must be a 1D array-like in the (n_regions, ) shape"
+                ) from e
+
+            if y.shape[0] != len(regions):
+                raise ValueError(
+                    "When a 2D array-like is provided in the 'regions' argument,"
+                    + " the 'y' argument must be None or a 1D array-like"
+                    + " with a class index for each region"
+                )
+
+            left = np.searchsorted(classes, y, side="left")
+            right = np.searchsorted(classes, y, side="right")
+
+            y = np.where(left != right, left, kignore)
+
+        # Use given regions of list/tuple/dict argument
+        if isinstance(regions, (list, tuple, dict)):
+            if not regions:
+                raise ValueError(
+                    "The 'regions' argument must be None or a 2D array-like"
+                    + " in the (n_regions, n_features) shape"
+                )
+
+            # Use default class index
+            if y is None:
+                miniregions = {}
+
+                if return_inverse:
+                    miniinverse = []
+                if return_counts:
+                    minicounts = []
+
+                i = 0
+
+                # Keep all regions of list/tuple/dict argument
+                if len(features) == lenself:
+                    for r in regions:
+                        # Enforce simple filter to match features
+                        if len(r) > lenself:
+                            r = r[:lenself]
+
+                        r = tuple(r)
+
+                        if r in miniregions:
+                            if return_inverse:
+                                miniinverse.append(miniregions[r])
+                            if return_counts:
+                                minicounts[miniregions[r]] += 1
+                        else:
+                            miniregions[r] = i
+                            if return_inverse:
+                                miniinverse.append(i)
+                            if return_counts:
+                                minicounts.append(1)
+                            i += 1
+
+                # Filter regions of list/tuple/dict argument
+                else:
+                    for r in regions:
+                        # Filter by features
+                        tup = tuple(r[j] for j in features)
+
+                        if tup in miniregions:
+                            if return_inverse:
+                                miniinverse.append(miniregions[tup])
+                            if return_counts:
+                                minicounts[miniregions[tup]] += 1
+                        else:
+                            miniregions[tup] = i
+                            if return_inverse:
+                                miniinverse.append(i)
+                            if return_counts:
+                                minicounts.append(1)
+                            i += 1
+
+                miniregions = list(miniregions.keys())
+
+                if return_inverse and return_counts:
+                    return [miniregions], [miniinverse], [minicounts]
+                elif return_inverse:
+                    return [miniregions], [miniinverse]
+                elif return_counts:
+                    return [miniregions], [minicounts]
+
+                return [miniregions]
+
+            # Use class indices from given y
+            # kregions as a temporary dict
+            kregions = [{} for _ in range(len(classes))]
+
+            if return_inverse:
+                kinverse = [[] for _ in range(len(classes))]
+            if return_counts:
+                kcounts = [[] for _ in range(len(classes))]
+
+            ki = [0 for _ in range(len(classes))]
+
+            # Keep all regions of list/tuple/dict argument
+            if len(features) == lenself:
+                for r, k in zip(regions, y):
+                    # Filter by classes
+                    if k != kignore:
+                        # Enforce simple filter to match features
+                        if len(r) > lenself:
+                            r = r[:lenself]
+
+                        r = tuple(r)
+
+                        if r in kregions[k]:
+                            if return_inverse:
+                                kinverse[k].append(kregions[k][r])
+                            if return_counts:
+                                kcounts[k][kregions[k][r]] += 1
+                        else:
+                            kregions[k][r] = ki[k]
+                            if return_inverse:
+                                kinverse[k].append(ki[k])
+                            if return_counts:
+                                kcounts[k].append(1)
+                            ki[k] += 1
+
+            # Filter regions of list/tuple/dict argument
+            else:
+                for r, k in zip(regions, y):
+                    # Filter by classes
+                    if k != kignore:
+                        # Filter by features
+                        tup = tuple(r[j] for j in features)
+
+                        if tup in kregions[k]:
+                            if return_inverse:
+                                kinverse[k].append(kregions[k][tup])
+                            if return_counts:
+                                kcounts[k][kregions[k][tup]] += 1
+                        else:
+                            kregions[k][tup] = ki[k]
+                            if return_inverse:
+                                kinverse[k].append(ki[k])
+                            if return_counts:
+                                kcounts[k].append(1)
+                            ki[k] += 1
+
+            kregions = [list(miniregions.keys()) for miniregions in kregions]
+
+            if return_inverse and return_counts:
+                return kregions, kinverse, kcounts
+            elif return_inverse:
+                return kregions, kinverse
+            elif return_counts:
+                return kregions, kcounts
+
+            return kregions
+
+        # Use given regions of ndarray argument
+        elif isinstance(regions, np.ndarray):
+            if len(regions.shape) != 2 or regions.shape[0] == 0:
+                raise TypeError(
+                    "The 'regions' argument must be None or a 2D array-like"
+                    + " in the (n_regions, n_features) shape"
+                )
+
+            # Filter regions of ndarray argument
+            if len(features) != lenself:
+                # Filter by features
+                regions = regions[:, features]
+
+            # Keep all regions of ndarray argument
+            elif regions.shape[1] > lenself:
+                # Enforce simple filter to match features
+                regions = regions[:, :lenself]
+
+            # Use default class index
+            if y is None:
+                res = np.unique(
+                    regions,
+                    return_index=True,
+                    return_inverse=bool(return_inverse),
+                    return_counts=bool(return_counts),
+                    axis=0,
+                    sorted=False,
+                )
+
+                order = np.argsort(res[1])
+                miniregions = [
+                    tuple(r.tolist()) for r in np.take(res[0], order, axis=0)
+                ]
+
+                if return_inverse:
+                    temp = np.empty_like(order)
+                    temp[order] = np.arange(len(order))
+                    miniinverse = temp[res[2]].tolist()
+
+                    if return_counts:
+                        return miniregions, miniinverse, res[3][order].tolist()
+
+                    return miniregions, miniinverse
+
+                elif return_counts:
+                    return miniregions, res[2][order].tolist()
+
+                return miniregions
+
+            # Use class indices from given y
+            # kregions as a list
+            kregions = [[] for _ in range(len(classes))]
+
+            if return_inverse:
+                kinverse = [[] for _ in range(len(classes))]
+            if return_counts:
+                kcounts = [[] for _ in range(len(classes))]
+
+            for k in range(len(classes)):
+                # Filter by classes
+                filtered = regions[y == k]
+
+                if filtered.size != 0:
+                    res = np.unique(
+                        filtered,
+                        return_index=True,
+                        return_inverse=bool(return_inverse),
+                        return_counts=bool(return_counts),
+                        axis=0,
+                        sorted=False,
+                    )
+
+                    order = np.argsort(res[1])
+                    kregions[k] = [
+                        tuple(r.tolist()) for r in np.take(res[0], order, axis=0)
+                    ]
+
+                    if return_inverse:
+                        temp = np.empty_like(order)
+                        temp[order] = np.arange(len(order))
+                        kinverse[k] = temp[res[2]].tolist()
+
+                        if return_counts:
+                            kcounts[k] = res[3][order].tolist()
+
+                    elif return_counts:
+                        kcounts[k] = res[2][order].tolist()
+
+            if return_inverse and return_counts:
+                return kregions, kinverse, kcounts
+            elif return_inverse:
+                return kregions, kinverse
+            elif return_counts:
+                return kregions, kcounts
+
+            return kregions
+
+        # Invalid regions argument
+        else:
+            raise TypeError(
+                "The 'regions' argument must be None or a 2D array-like"
+                + " in the (n_regions, n_features) shape"
+            )
+
+    # ------------------------------
 
     def __init_from_dict(
         self,
@@ -299,19 +825,57 @@ class DataCard(Card):
 
                     kdict[self.KEY_C_TIF_T_MIN] = X_classes[k][self.KEY_C_TIF_T_MIN]
                     kdict[self.KEY_C_TIF_T_MAX] = X_classes[k][self.KEY_C_TIF_T_MAX]
+                    kdict[self.KEY_C_TIF_T_MEAN] = X_classes[k][self.KEY_C_TIF_T_MEAN]
+                    kdict[self.KEY_C_TIF_T_STD] = X_classes[k][self.KEY_C_TIF_T_STD]
                     kdict[self.KEY_C_TIF_I_MIN] = X_classes[k][self.KEY_C_TIF_I_MIN]
                     kdict[self.KEY_C_TIF_I_MAX] = X_classes[k][self.KEY_C_TIF_I_MAX]
+                    kdict[self.KEY_C_TIF_I_MEAN] = X_classes[k][self.KEY_C_TIF_I_MEAN]
+                    kdict[self.KEY_C_TIF_I_STD] = X_classes[k][self.KEY_C_TIF_I_STD]
                     kdict[self.KEY_C_TIF_F_MIN] = X_classes[k][self.KEY_C_TIF_F_MIN]
                     kdict[self.KEY_C_TIF_F_MAX] = X_classes[k][self.KEY_C_TIF_F_MAX]
+                    kdict[self.KEY_C_TIF_F_MEAN] = X_classes[k][self.KEY_C_TIF_F_MEAN]
+                    kdict[self.KEY_C_TIF_F_STD] = X_classes[k][self.KEY_C_TIF_F_STD]
+
+                    kdict[self.KEY_C_TIF_SCORE_MIN] = X_classes[k][
+                        self.KEY_C_TIF_SCORE_MIN
+                    ]
+                    kdict[self.KEY_C_TIF_SCORE_MAX] = X_classes[k][
+                        self.KEY_C_TIF_SCORE_MAX
+                    ]
+                    kdict[self.KEY_C_TIF_SCORE_MEAN] = X_classes[k][
+                        self.KEY_C_TIF_SCORE_MEAN
+                    ]
+                    kdict[self.KEY_C_TIF_SCORE_STD] = X_classes[k][
+                        self.KEY_C_TIF_SCORE_STD
+                    ]
 
                 for j, jdict in self.features.items():
 
                     jdict[self.KEY_F_TIF_T_MIN] = X_features[j][self.KEY_F_TIF_T_MIN]
                     jdict[self.KEY_F_TIF_T_MAX] = X_features[j][self.KEY_F_TIF_T_MAX]
+                    jdict[self.KEY_F_TIF_T_MEAN] = X_features[j][self.KEY_F_TIF_T_MEAN]
+                    jdict[self.KEY_F_TIF_T_STD] = X_features[j][self.KEY_F_TIF_T_STD]
                     jdict[self.KEY_F_TIF_I_MIN] = X_features[j][self.KEY_F_TIF_I_MIN]
                     jdict[self.KEY_F_TIF_I_MAX] = X_features[j][self.KEY_F_TIF_I_MAX]
+                    jdict[self.KEY_F_TIF_I_MEAN] = X_features[j][self.KEY_F_TIF_I_MEAN]
+                    jdict[self.KEY_F_TIF_I_STD] = X_features[j][self.KEY_F_TIF_I_STD]
                     jdict[self.KEY_F_TIF_F_MIN] = X_features[j][self.KEY_F_TIF_F_MIN]
                     jdict[self.KEY_F_TIF_F_MAX] = X_features[j][self.KEY_F_TIF_F_MAX]
+                    jdict[self.KEY_F_TIF_F_MEAN] = X_features[j][self.KEY_F_TIF_F_MEAN]
+                    jdict[self.KEY_F_TIF_F_STD] = X_features[j][self.KEY_F_TIF_F_STD]
+
+                    jdict[self.KEY_F_TIF_SCORE_MIN] = X_features[j][
+                        self.KEY_F_TIF_SCORE_MIN
+                    ]
+                    jdict[self.KEY_F_TIF_SCORE_MAX] = X_features[j][
+                        self.KEY_F_TIF_SCORE_MAX
+                    ]
+                    jdict[self.KEY_F_TIF_SCORE_MEAN] = X_features[j][
+                        self.KEY_F_TIF_SCORE_MEAN
+                    ]
+                    jdict[self.KEY_F_TIF_SCORE_STD] = X_features[j][
+                        self.KEY_F_TIF_SCORE_STD
+                    ]
 
                     for p in self.projections[j]:
 
@@ -319,6 +883,9 @@ class DataCard(Card):
                             if p in X_class_projections[k][j]:
 
                                 kjpdict[j][p] = {
+                                    self.KEY_CP_TIF_SCORE: X_class_projections[k][j][p][
+                                        self.KEY_CP_TIF_SCORE
+                                    ],
                                     self.KEY_CP_TIF_T: X_class_projections[k][j][p][
                                         self.KEY_CP_TIF_T
                                     ],
@@ -341,17 +908,47 @@ class DataCard(Card):
                     kdict[self.KEY_C_TIF_T_MAX] = float(
                         X_classes[k][self.KEY_C_TIF_T_MAX]
                     )
+                    kdict[self.KEY_C_TIF_T_MEAN] = float(
+                        X_classes[k][self.KEY_C_TIF_T_MEAN]
+                    )
+                    kdict[self.KEY_C_TIF_T_STD] = float(
+                        X_classes[k][self.KEY_C_TIF_T_STD]
+                    )
                     kdict[self.KEY_C_TIF_I_MIN] = float(
                         X_classes[k][self.KEY_C_TIF_I_MIN]
                     )
                     kdict[self.KEY_C_TIF_I_MAX] = float(
                         X_classes[k][self.KEY_C_TIF_I_MAX]
                     )
+                    kdict[self.KEY_C_TIF_I_MEAN] = float(
+                        X_classes[k][self.KEY_C_TIF_I_MEAN]
+                    )
+                    kdict[self.KEY_C_TIF_I_STD] = float(
+                        X_classes[k][self.KEY_C_TIF_I_STD]
+                    )
                     kdict[self.KEY_C_TIF_F_MIN] = float(
                         X_classes[k][self.KEY_C_TIF_F_MIN]
                     )
                     kdict[self.KEY_C_TIF_F_MAX] = float(
                         X_classes[k][self.KEY_C_TIF_F_MAX]
+                    )
+                    kdict[self.KEY_C_TIF_F_MEAN] = float(
+                        X_classes[k][self.KEY_C_TIF_F_MEAN]
+                    )
+                    kdict[self.KEY_C_TIF_F_STD] = float(
+                        X_classes[k][self.KEY_C_TIF_F_STD]
+                    )
+                    kdict[self.KEY_C_TIF_SCORE_MIN] = float(
+                        X_classes[k][self.KEY_C_TIF_SCORE_MIN]
+                    )
+                    kdict[self.KEY_C_TIF_SCORE_MAX] = float(
+                        X_classes[k][self.KEY_C_TIF_SCORE_MAX]
+                    )
+                    kdict[self.KEY_C_TIF_SCORE_MEAN] = float(
+                        X_classes[k][self.KEY_C_TIF_SCORE_MEAN]
+                    )
+                    kdict[self.KEY_C_TIF_SCORE_STD] = float(
+                        X_classes[k][self.KEY_C_TIF_SCORE_STD]
                     )
 
                 for j, jdict in self.features.items():
@@ -362,17 +959,47 @@ class DataCard(Card):
                     jdict[self.KEY_F_TIF_T_MAX] = float(
                         X_features[j][self.KEY_F_TIF_T_MAX]
                     )
+                    jdict[self.KEY_F_TIF_T_MEAN] = float(
+                        X_features[j][self.KEY_F_TIF_T_MEAN]
+                    )
+                    jdict[self.KEY_F_TIF_T_STD] = float(
+                        X_features[j][self.KEY_F_TIF_T_STD]
+                    )
                     jdict[self.KEY_F_TIF_I_MIN] = float(
                         X_features[j][self.KEY_F_TIF_I_MIN]
                     )
                     jdict[self.KEY_F_TIF_I_MAX] = float(
                         X_features[j][self.KEY_F_TIF_I_MAX]
                     )
+                    jdict[self.KEY_F_TIF_I_MEAN] = float(
+                        X_features[j][self.KEY_F_TIF_I_MEAN]
+                    )
+                    jdict[self.KEY_F_TIF_I_STD] = float(
+                        X_features[j][self.KEY_F_TIF_I_STD]
+                    )
                     jdict[self.KEY_F_TIF_F_MIN] = float(
                         X_features[j][self.KEY_F_TIF_F_MIN]
                     )
                     jdict[self.KEY_F_TIF_F_MAX] = float(
                         X_features[j][self.KEY_F_TIF_F_MAX]
+                    )
+                    jdict[self.KEY_F_TIF_F_MEAN] = float(
+                        X_features[j][self.KEY_F_TIF_F_MEAN]
+                    )
+                    jdict[self.KEY_F_TIF_F_STD] = float(
+                        X_features[j][self.KEY_F_TIF_F_STD]
+                    )
+                    jdict[self.KEY_F_TIF_SCORE_MIN] = float(
+                        X_features[j][self.KEY_F_TIF_SCORE_MIN]
+                    )
+                    jdict[self.KEY_F_TIF_SCORE_MAX] = float(
+                        X_features[j][self.KEY_F_TIF_SCORE_MAX]
+                    )
+                    jdict[self.KEY_F_TIF_SCORE_MEAN] = float(
+                        X_features[j][self.KEY_F_TIF_SCORE_MEAN]
+                    )
+                    jdict[self.KEY_F_TIF_SCORE_STD] = float(
+                        X_features[j][self.KEY_F_TIF_SCORE_STD]
                     )
 
                     for p in self.projections[j]:
@@ -382,6 +1009,9 @@ class DataCard(Card):
                         ].items():
 
                             self.class_projections[int(k)][j][p] = {
+                                self.KEY_CP_TIF_SCORE: float(
+                                    kjpdict[self.KEY_CP_TIF_SCORE]
+                                ),
                                 self.KEY_CP_TIF_T: float(kjpdict[self.KEY_CP_TIF_T]),
                                 self.KEY_CP_TIF_I: float(kjpdict[self.KEY_CP_TIF_I]),
                                 self.KEY_CP_TIF_F: float(kjpdict[self.KEY_CP_TIF_F]),
@@ -394,19 +1024,31 @@ class DataCard(Card):
 
                 kdict[self.KEY_C_TIF_T_MIN] = 1.0
                 kdict[self.KEY_C_TIF_T_MAX] = 0.0
+                kdict[self.KEY_C_TIF_T_MEAN] = []
                 kdict[self.KEY_C_TIF_I_MIN] = 1.0
                 kdict[self.KEY_C_TIF_I_MAX] = 0.0
+                kdict[self.KEY_C_TIF_I_MEAN] = []
                 kdict[self.KEY_C_TIF_F_MIN] = 1.0
                 kdict[self.KEY_C_TIF_F_MAX] = 0.0
+                kdict[self.KEY_C_TIF_F_MEAN] = []
+                kdict[self.KEY_C_TIF_SCORE_MIN] = 1.0
+                kdict[self.KEY_C_TIF_SCORE_MAX] = 0.0
+                kdict[self.KEY_C_TIF_SCORE_MEAN] = []
 
             for j, jdict in self.features.items():
 
                 jdict[self.KEY_F_TIF_T_MIN] = 1.0
                 jdict[self.KEY_F_TIF_T_MAX] = 0.0
+                jdict[self.KEY_F_TIF_T_MEAN] = []
                 jdict[self.KEY_F_TIF_I_MIN] = 1.0
                 jdict[self.KEY_F_TIF_I_MAX] = 0.0
+                jdict[self.KEY_F_TIF_I_MEAN] = []
                 jdict[self.KEY_F_TIF_F_MIN] = 1.0
                 jdict[self.KEY_F_TIF_F_MAX] = 0.0
+                jdict[self.KEY_F_TIF_F_MEAN] = []
+                jdict[self.KEY_F_TIF_SCORE_MIN] = 1.0
+                jdict[self.KEY_F_TIF_SCORE_MAX] = 0.0
+                jdict[self.KEY_F_TIF_SCORE_MEAN] = []
 
             if is_standalone:
                 # With downscaling, using a standalone 'class_projections' dict
@@ -418,6 +1060,9 @@ class DataCard(Card):
                             if p in X_class_projections[k][j]:
 
                                 self.class_projections[k][j][p] = {
+                                    self.KEY_CP_TIF_SCORE: X_class_projections[k][j][p][
+                                        self.KEY_CP_TIF_SCORE
+                                    ],
                                     self.KEY_CP_TIF_T: X_class_projections[k][j][p][
                                         self.KEY_CP_TIF_T
                                     ],
@@ -438,12 +1083,20 @@ class DataCard(Card):
                                 ):
                                     kdict[self.KEY_C_TIF_T_MAX] = tif[self.KEY_CP_TIF_T]
 
+                                kdict[self.KEY_C_TIF_T_MEAN].append(
+                                    tif[self.KEY_CP_TIF_T]
+                                )
+
                                 if tif[self.KEY_CP_TIF_I] < kdict[self.KEY_C_TIF_I_MIN]:
                                     kdict[self.KEY_C_TIF_I_MIN] = tif[self.KEY_CP_TIF_I]
                                 elif (
                                     tif[self.KEY_CP_TIF_I] > kdict[self.KEY_C_TIF_I_MAX]
                                 ):
                                     kdict[self.KEY_C_TIF_I_MAX] = tif[self.KEY_CP_TIF_I]
+
+                                kdict[self.KEY_C_TIF_I_MEAN].append(
+                                    tif[self.KEY_CP_TIF_I]
+                                )
 
                                 if tif[self.KEY_CP_TIF_F] < kdict[self.KEY_C_TIF_F_MIN]:
                                     kdict[self.KEY_C_TIF_F_MIN] = tif[self.KEY_CP_TIF_F]
@@ -452,12 +1105,39 @@ class DataCard(Card):
                                 ):
                                     kdict[self.KEY_C_TIF_F_MAX] = tif[self.KEY_CP_TIF_F]
 
+                                kdict[self.KEY_C_TIF_F_MEAN].append(
+                                    tif[self.KEY_CP_TIF_F]
+                                )
+
+                                if (
+                                    tif[self.KEY_CP_TIF_SCORE]
+                                    < kdict[self.KEY_C_TIF_SCORE_MIN]
+                                ):
+                                    kdict[self.KEY_C_TIF_SCORE_MIN] = tif[
+                                        self.KEY_CP_TIF_SCORE
+                                    ]
+                                elif (
+                                    tif[self.KEY_CP_TIF_SCORE]
+                                    > kdict[self.KEY_C_TIF_SCORE_MAX]
+                                ):
+                                    kdict[self.KEY_C_TIF_SCORE_MAX] = tif[
+                                        self.KEY_CP_TIF_SCORE
+                                    ]
+
+                                kdict[self.KEY_C_TIF_SCORE_MEAN].append(
+                                    tif[self.KEY_CP_TIF_SCORE]
+                                )
+
                                 if tif[self.KEY_CP_TIF_T] < jdict[self.KEY_F_TIF_T_MIN]:
                                     jdict[self.KEY_F_TIF_T_MIN] = tif[self.KEY_CP_TIF_T]
                                 elif (
                                     tif[self.KEY_CP_TIF_T] > jdict[self.KEY_F_TIF_T_MAX]
                                 ):
                                     jdict[self.KEY_F_TIF_T_MAX] = tif[self.KEY_CP_TIF_T]
+
+                                jdict[self.KEY_F_TIF_T_MEAN].append(
+                                    tif[self.KEY_CP_TIF_T]
+                                )
 
                                 if tif[self.KEY_CP_TIF_I] < jdict[self.KEY_F_TIF_I_MIN]:
                                     jdict[self.KEY_F_TIF_I_MIN] = tif[self.KEY_CP_TIF_I]
@@ -466,12 +1146,39 @@ class DataCard(Card):
                                 ):
                                     jdict[self.KEY_F_TIF_I_MAX] = tif[self.KEY_CP_TIF_I]
 
+                                jdict[self.KEY_F_TIF_I_MEAN].append(
+                                    tif[self.KEY_CP_TIF_I]
+                                )
+
                                 if tif[self.KEY_CP_TIF_F] < jdict[self.KEY_F_TIF_F_MIN]:
                                     jdict[self.KEY_F_TIF_F_MIN] = tif[self.KEY_CP_TIF_F]
                                 elif (
                                     tif[self.KEY_CP_TIF_F] > jdict[self.KEY_F_TIF_F_MAX]
                                 ):
                                     jdict[self.KEY_F_TIF_F_MAX] = tif[self.KEY_CP_TIF_F]
+
+                                jdict[self.KEY_F_TIF_F_MEAN].append(
+                                    tif[self.KEY_CP_TIF_F]
+                                )
+
+                                if (
+                                    tif[self.KEY_CP_TIF_SCORE]
+                                    < jdict[self.KEY_F_TIF_SCORE_MIN]
+                                ):
+                                    jdict[self.KEY_F_TIF_SCORE_MIN] = tif[
+                                        self.KEY_CP_TIF_SCORE
+                                    ]
+                                elif (
+                                    tif[self.KEY_CP_TIF_SCORE]
+                                    > jdict[self.KEY_F_TIF_SCORE_MAX]
+                                ):
+                                    jdict[self.KEY_F_TIF_SCORE_MAX] = tif[
+                                        self.KEY_CP_TIF_SCORE
+                                    ]
+
+                                jdict[self.KEY_F_TIF_SCORE_MEAN].append(
+                                    tif[self.KEY_CP_TIF_SCORE]
+                                )
 
             else:
                 # With downscaling, using 'class_projections' as subdict inside 'projections' dict
@@ -485,6 +1192,9 @@ class DataCard(Card):
                             k = int(k)
 
                             self.class_projections[k][j][p] = {
+                                self.KEY_CP_TIF_SCORE: float(
+                                    kjpdict[self.KEY_CP_TIF_SCORE]
+                                ),
                                 self.KEY_CP_TIF_T: float(kjpdict[self.KEY_CP_TIF_T]),
                                 self.KEY_CP_TIF_I: float(kjpdict[self.KEY_CP_TIF_I]),
                                 self.KEY_CP_TIF_F: float(kjpdict[self.KEY_CP_TIF_F]),
@@ -498,30 +1208,132 @@ class DataCard(Card):
                             elif tif[self.KEY_CP_TIF_T] > kdict[self.KEY_C_TIF_T_MAX]:
                                 kdict[self.KEY_C_TIF_T_MAX] = tif[self.KEY_CP_TIF_T]
 
+                            kdict[self.KEY_C_TIF_T_MEAN].append(tif[self.KEY_CP_TIF_T])
+
                             if tif[self.KEY_CP_TIF_I] < kdict[self.KEY_C_TIF_I_MIN]:
                                 kdict[self.KEY_C_TIF_I_MIN] = tif[self.KEY_CP_TIF_I]
                             elif tif[self.KEY_CP_TIF_I] > kdict[self.KEY_C_TIF_I_MAX]:
                                 kdict[self.KEY_C_TIF_I_MAX] = tif[self.KEY_CP_TIF_I]
+
+                            kdict[self.KEY_C_TIF_I_MEAN].append(tif[self.KEY_CP_TIF_I])
 
                             if tif[self.KEY_CP_TIF_F] < kdict[self.KEY_C_TIF_F_MIN]:
                                 kdict[self.KEY_C_TIF_F_MIN] = tif[self.KEY_CP_TIF_F]
                             elif tif[self.KEY_CP_TIF_F] > kdict[self.KEY_C_TIF_F_MAX]:
                                 kdict[self.KEY_C_TIF_F_MAX] = tif[self.KEY_CP_TIF_F]
 
+                            kdict[self.KEY_C_TIF_F_MEAN].append(tif[self.KEY_CP_TIF_F])
+
+                            if (
+                                tif[self.KEY_CP_TIF_SCORE]
+                                < kdict[self.KEY_C_TIF_SCORE_MIN]
+                            ):
+                                kdict[self.KEY_C_TIF_SCORE_MIN] = tif[
+                                    self.KEY_CP_TIF_SCORE
+                                ]
+                            elif (
+                                tif[self.KEY_CP_TIF_SCORE]
+                                > kdict[self.KEY_C_TIF_SCORE_MAX]
+                            ):
+                                kdict[self.KEY_C_TIF_SCORE_MAX] = tif[
+                                    self.KEY_CP_TIF_SCORE
+                                ]
+
+                            kdict[self.KEY_C_TIF_SCORE_MEAN].append(
+                                tif[self.KEY_CP_TIF_SCORE]
+                            )
+
                             if tif[self.KEY_CP_TIF_T] < jdict[self.KEY_F_TIF_T_MIN]:
                                 jdict[self.KEY_F_TIF_T_MIN] = tif[self.KEY_CP_TIF_T]
                             elif tif[self.KEY_CP_TIF_T] > jdict[self.KEY_F_TIF_T_MAX]:
                                 jdict[self.KEY_F_TIF_T_MAX] = tif[self.KEY_CP_TIF_T]
+
+                            jdict[self.KEY_F_TIF_T_MEAN].append(tif[self.KEY_CP_TIF_T])
 
                             if tif[self.KEY_CP_TIF_I] < jdict[self.KEY_F_TIF_I_MIN]:
                                 jdict[self.KEY_F_TIF_I_MIN] = tif[self.KEY_CP_TIF_I]
                             elif tif[self.KEY_CP_TIF_I] > jdict[self.KEY_F_TIF_I_MAX]:
                                 jdict[self.KEY_F_TIF_I_MAX] = tif[self.KEY_CP_TIF_I]
 
+                            jdict[self.KEY_F_TIF_I_MEAN].append(tif[self.KEY_CP_TIF_I])
+
                             if tif[self.KEY_CP_TIF_F] < jdict[self.KEY_F_TIF_F_MIN]:
                                 jdict[self.KEY_F_TIF_F_MIN] = tif[self.KEY_CP_TIF_F]
                             elif tif[self.KEY_CP_TIF_F] > jdict[self.KEY_F_TIF_F_MAX]:
                                 jdict[self.KEY_F_TIF_F_MAX] = tif[self.KEY_CP_TIF_F]
+
+                            jdict[self.KEY_F_TIF_F_MEAN].append(tif[self.KEY_CP_TIF_F])
+
+                            if (
+                                tif[self.KEY_CP_TIF_SCORE]
+                                < jdict[self.KEY_F_TIF_SCORE_MIN]
+                            ):
+                                jdict[self.KEY_F_TIF_SCORE_MIN] = tif[
+                                    self.KEY_CP_TIF_SCORE
+                                ]
+                            elif (
+                                tif[self.KEY_CP_TIF_SCORE]
+                                > jdict[self.KEY_F_TIF_SCORE_MAX]
+                            ):
+                                jdict[self.KEY_F_TIF_SCORE_MAX] = tif[
+                                    self.KEY_CP_TIF_SCORE
+                                ]
+
+                            jdict[self.KEY_F_TIF_SCORE_MEAN].append(
+                                tif[self.KEY_CP_TIF_SCORE]
+                            )
+
+            # Calculation of downscaled class means and stds
+            for k, kdict in self.classes.items():
+                temp = np.array(kdict[self.KEY_C_TIF_T_MEAN])
+                kdict[self.KEY_C_TIF_T_MEAN] = temp.mean().item()
+                kdict[self.KEY_C_TIF_T_STD] = np.std(
+                    temp, mean=kdict[self.KEY_C_TIF_T_MEAN], ddof=0
+                ).item()
+
+                temp = np.array(kdict[self.KEY_C_TIF_I_MEAN])
+                kdict[self.KEY_C_TIF_I_MEAN] = temp.mean().item()
+                kdict[self.KEY_C_TIF_I_STD] = np.std(
+                    temp, mean=kdict[self.KEY_C_TIF_I_MEAN], ddof=0
+                ).item()
+
+                temp = np.array(kdict[self.KEY_C_TIF_F_MEAN])
+                kdict[self.KEY_C_TIF_F_MEAN] = temp.mean().item()
+                kdict[self.KEY_C_TIF_F_STD] = np.std(
+                    temp, mean=kdict[self.KEY_C_TIF_F_MEAN], ddof=0
+                ).item()
+
+                temp = np.array(kdict[self.KEY_C_TIF_SCORE_MEAN])
+                kdict[self.KEY_C_TIF_SCORE_MEAN] = temp.mean().item()
+                kdict[self.KEY_C_TIF_SCORE_STD] = np.std(
+                    temp, mean=kdict[self.KEY_C_TIF_SCORE_MEAN], ddof=0
+                ).item()
+
+            # Calculation of downscaled feature means and stds
+            for j, jdict in self.features.items():
+                temp = np.array(jdict[self.KEY_F_TIF_T_MEAN])
+                jdict[self.KEY_F_TIF_T_MEAN] = temp.mean().item()
+                jdict[self.KEY_F_TIF_T_STD] = np.std(
+                    temp, mean=jdict[self.KEY_F_TIF_T_MEAN], ddof=0
+                ).item()
+
+                temp = np.array(jdict[self.KEY_F_TIF_I_MEAN])
+                jdict[self.KEY_F_TIF_I_MEAN] = temp.mean().item()
+                jdict[self.KEY_F_TIF_I_STD] = np.std(
+                    temp, mean=jdict[self.KEY_F_TIF_I_MEAN], ddof=0
+                ).item()
+
+                temp = np.array(jdict[self.KEY_F_TIF_F_MEAN])
+                jdict[self.KEY_F_TIF_F_MEAN] = temp.mean().item()
+                jdict[self.KEY_F_TIF_F_STD] = np.std(
+                    temp, mean=jdict[self.KEY_F_TIF_F_MEAN], ddof=0
+                ).item()
+
+                temp = np.array(jdict[self.KEY_F_TIF_SCORE_MEAN])
+                jdict[self.KEY_F_TIF_SCORE_MEAN] = temp.mean().item()
+                jdict[self.KEY_F_TIF_SCORE_STD] = np.std(
+                    temp, mean=jdict[self.KEY_F_TIF_SCORE_MEAN], ddof=0
+                ).item()
 
         # ------------------------------
 
@@ -634,6 +1446,8 @@ class DataCard(Card):
                     )
                     kdict[self.KEY_C_COUNT_R] = len(self.class_regions[k])
 
+    # ------------------------------
+
     def __init_from_input(
         self,
         base_regions,
@@ -686,7 +1500,7 @@ class DataCard(Card):
                 # For classification tasks
                 try:
                     ynames, y, ycounts = np.unique(
-                        y, return_inverse=True, return_counts=True
+                        y, return_inverse=True, return_counts=True, sorted=True
                     )
                 except Exception as e:
                     raise TypeError(
@@ -729,7 +1543,7 @@ class DataCard(Card):
                 try:
                     minmin = y.min().item()
 
-                    y = self.__analyze_recursive(
+                    y = analyze_recursive(
                         np.zeros(y.shape, dtype=self.info[self.KEY_I_STORE_DTYPE]),
                         y,
                         ydict,
@@ -760,24 +1574,37 @@ class DataCard(Card):
 
         # ------------------------------
 
+        for k, kdict in self.classes.items():
+            kdict[self.KEY_C_MIN_R] = self._max_region
+            kdict[self.KEY_C_MAX_R] = self._min_region
+
+            kdict[self.KEY_C_TIF_T_MIN] = 1.0
+            kdict[self.KEY_C_TIF_T_MAX] = 0.0
+            kdict[self.KEY_C_TIF_T_MEAN] = []
+            kdict[self.KEY_C_TIF_I_MIN] = 1.0
+            kdict[self.KEY_C_TIF_I_MAX] = 0.0
+            kdict[self.KEY_C_TIF_I_MEAN] = []
+            kdict[self.KEY_C_TIF_F_MIN] = 1.0
+            kdict[self.KEY_C_TIF_F_MAX] = 0.0
+            kdict[self.KEY_C_TIF_F_MEAN] = []
+            kdict[self.KEY_C_TIF_SCORE_MIN] = 1.0
+            kdict[self.KEY_C_TIF_SCORE_MAX] = 0.0
+            kdict[self.KEY_C_TIF_SCORE_MEAN] = []
+
         for j, jdict in self.features.items():
 
             jdict[self.KEY_F_TIF_T_MIN] = 1.0
             jdict[self.KEY_F_TIF_T_MAX] = 0.0
+            jdict[self.KEY_F_TIF_T_MEAN] = []
             jdict[self.KEY_F_TIF_I_MIN] = 1.0
             jdict[self.KEY_F_TIF_I_MAX] = 0.0
+            jdict[self.KEY_F_TIF_I_MEAN] = []
             jdict[self.KEY_F_TIF_F_MIN] = 1.0
             jdict[self.KEY_F_TIF_F_MAX] = 0.0
-
-        for k, kdict in self.classes.items():
-            kdict[self.KEY_C_MIN_R] = self._max_region
-            kdict[self.KEY_C_MAX_R] = self._min_region
-            kdict[self.KEY_C_TIF_T_MIN] = 1.0
-            kdict[self.KEY_C_TIF_T_MAX] = 0.0
-            kdict[self.KEY_C_TIF_I_MIN] = 1.0
-            kdict[self.KEY_C_TIF_I_MAX] = 0.0
-            kdict[self.KEY_C_TIF_F_MIN] = 1.0
-            kdict[self.KEY_C_TIF_F_MAX] = 0.0
+            jdict[self.KEY_F_TIF_F_MEAN] = []
+            jdict[self.KEY_F_TIF_SCORE_MIN] = 1.0
+            jdict[self.KEY_F_TIF_SCORE_MAX] = 0.0
+            jdict[self.KEY_F_TIF_SCORE_MEAN] = []
 
         # ------------------------------
 
@@ -791,6 +1618,7 @@ class DataCard(Card):
             else:
                 self.class_regions[k][r] = {self.KEY_CR_COUNT_X: 1}
 
+                # Record min and max region of each class
                 if r < self.classes[k][self.KEY_C_MIN_R]:
                     self.classes[k][self.KEY_C_MIN_R] = r
 
@@ -806,13 +1634,13 @@ class DataCard(Card):
             k: {j: {} for j in self.features} for k in self.classes
         }
 
-        for k, kjpdict in self.class_projections.items():
-            kdict = self.classes[k]
+        for k, kdict in self.classes.items():
+            kjpdict = self.class_projections[k]
 
             for r in self.class_regions[k]:
                 for j, p in enumerate(r):
 
-                    # Temporary value stored in Truth: (p int k)
+                    # Temporary value stored in T, to be safely used for I and F: (p int k)
                     if p in kjpdict[j]:
                         while p != 0:
                             kjpdict[j][p][self.KEY_CP_TIF_T] += 1
@@ -826,22 +1654,28 @@ class DataCard(Card):
                                 kjpdict[j][p] = {self.KEY_CP_TIF_T: 1}
                             p = p // 10
 
-            for j, jpdict in kjpdict.items():
-                for p, pdict in jpdict.items():
+            for j, jdict in self.features.items():
+                for p, pdict in kjpdict[j].items():
 
-                    # Indeterminacy = (Np int k') / Np
+                    # I = Indeterminacy = (Np int k') / Np
                     # Calculated via: (Np - (Np int k)) / Np
                     pdict[self.KEY_CP_TIF_I] = 0.0
                     divisor = 0
 
-                    for temp in (p + 1, p - 1):
-                        if temp in jpdict:
-
-                            pdict[self.KEY_CP_TIF_I] += (
-                                self.projections[j][temp][self.KEY_P_COUNT_R]
-                                - jpdict[temp][self.KEY_CP_TIF_T]
-                            )
+                    for temp in (
+                        p - 2 if p % 10 == self.BIN_1 else p - 1,
+                        p + 2 if p % 10 == self.BIN_9 else p + 1,
+                    ):
+                        if temp in self.projections[j]:
+                            pdict[self.KEY_CP_TIF_I] += self.projections[j][temp][
+                                self.KEY_P_COUNT_R
+                            ]
                             divisor += self.projections[j][temp][self.KEY_P_COUNT_R]
+
+                            if temp in kjpdict[j]:
+                                pdict[self.KEY_CP_TIF_I] -= kjpdict[j][temp][
+                                    self.KEY_CP_TIF_T
+                                ]
 
                     if divisor != 0:
                         pdict[self.KEY_CP_TIF_I] /= divisor
@@ -852,23 +1686,17 @@ class DataCard(Card):
                     elif pdict[self.KEY_CP_TIF_I] > kdict[self.KEY_C_TIF_I_MAX]:
                         kdict[self.KEY_C_TIF_I_MAX] = pdict[self.KEY_CP_TIF_I]
 
-                    if (
-                        pdict[self.KEY_CP_TIF_I]
-                        < self.features[j][self.KEY_F_TIF_I_MIN]
-                    ):
-                        self.features[j][self.KEY_F_TIF_I_MIN] = pdict[
-                            self.KEY_CP_TIF_I
-                        ]
+                    kdict[self.KEY_C_TIF_I_MEAN].append(pdict[self.KEY_CP_TIF_I])
 
-                    elif (
-                        pdict[self.KEY_CP_TIF_I]
-                        > self.features[j][self.KEY_F_TIF_I_MAX]
-                    ):
-                        self.features[j][self.KEY_F_TIF_I_MAX] = pdict[
-                            self.KEY_CP_TIF_I
-                        ]
+                    if pdict[self.KEY_CP_TIF_I] < jdict[self.KEY_F_TIF_I_MIN]:
+                        jdict[self.KEY_F_TIF_I_MIN] = pdict[self.KEY_CP_TIF_I]
 
-                    # Falsity = (p int k') / k'
+                    elif pdict[self.KEY_CP_TIF_I] > jdict[self.KEY_F_TIF_I_MAX]:
+                        jdict[self.KEY_F_TIF_I_MAX] = pdict[self.KEY_CP_TIF_I]
+
+                    jdict[self.KEY_F_TIF_I_MEAN].append(pdict[self.KEY_CP_TIF_I])
+
+                    # F = Falsity = (p int k') / k'
                     # Calculated via: (p - (p int k)) / (total - k)
                     pdict[self.KEY_CP_TIF_F] = (
                         self.projections[j][p][self.KEY_P_COUNT_R]
@@ -885,27 +1713,21 @@ class DataCard(Card):
                     elif pdict[self.KEY_CP_TIF_F] > kdict[self.KEY_C_TIF_F_MAX]:
                         kdict[self.KEY_C_TIF_F_MAX] = pdict[self.KEY_CP_TIF_F]
 
-                    if (
-                        pdict[self.KEY_CP_TIF_F]
-                        < self.features[j][self.KEY_F_TIF_F_MIN]
-                    ):
-                        self.features[j][self.KEY_F_TIF_F_MIN] = pdict[
-                            self.KEY_CP_TIF_F
-                        ]
+                    kdict[self.KEY_C_TIF_F_MEAN].append(pdict[self.KEY_CP_TIF_F])
 
-                    elif (
-                        pdict[self.KEY_CP_TIF_F]
-                        > self.features[j][self.KEY_F_TIF_F_MAX]
-                    ):
-                        self.features[j][self.KEY_F_TIF_F_MAX] = pdict[
-                            self.KEY_CP_TIF_F
-                        ]
+                    if pdict[self.KEY_CP_TIF_F] < jdict[self.KEY_F_TIF_F_MIN]:
+                        jdict[self.KEY_F_TIF_F_MIN] = pdict[self.KEY_CP_TIF_F]
 
-            for j, jpdict in kjpdict.items():
-                for p, pdict in jpdict.items():
+                    elif pdict[self.KEY_CP_TIF_F] > jdict[self.KEY_F_TIF_F_MAX]:
+                        jdict[self.KEY_F_TIF_F_MAX] = pdict[self.KEY_CP_TIF_F]
 
-                    # Truth = (p int k) / p
-                    # Only calculated after temporary value is safely used in I and F
+                    jdict[self.KEY_F_TIF_F_MEAN].append(pdict[self.KEY_CP_TIF_F])
+
+            for j, jdict in self.features.items():
+                for p, pdict in kjpdict[j].items():
+
+                    # T = Truth = (p int k) / p
+                    # Only calculated after temporary value was safely used for I and F
                     pdict[self.KEY_CP_TIF_T] /= self.projections[j][p][
                         self.KEY_P_COUNT_R
                     ]
@@ -916,140 +1738,94 @@ class DataCard(Card):
                     elif pdict[self.KEY_CP_TIF_T] > kdict[self.KEY_C_TIF_T_MAX]:
                         kdict[self.KEY_C_TIF_T_MAX] = pdict[self.KEY_CP_TIF_T]
 
-                    if (
-                        pdict[self.KEY_CP_TIF_T]
-                        < self.features[j][self.KEY_F_TIF_T_MIN]
-                    ):
-                        self.features[j][self.KEY_F_TIF_T_MIN] = pdict[
-                            self.KEY_CP_TIF_T
-                        ]
+                    kdict[self.KEY_C_TIF_T_MEAN].append(pdict[self.KEY_CP_TIF_T])
 
-                    elif (
-                        pdict[self.KEY_CP_TIF_T]
-                        > self.features[j][self.KEY_F_TIF_T_MAX]
-                    ):
-                        self.features[j][self.KEY_F_TIF_T_MAX] = pdict[
-                            self.KEY_CP_TIF_T
-                        ]
+                    if pdict[self.KEY_CP_TIF_T] < jdict[self.KEY_F_TIF_T_MIN]:
+                        jdict[self.KEY_F_TIF_T_MIN] = pdict[self.KEY_CP_TIF_T]
 
-    def summary(self, plotter=None, features=None, classes=None):
+                    elif pdict[self.KEY_CP_TIF_T] > jdict[self.KEY_F_TIF_T_MAX]:
+                        jdict[self.KEY_F_TIF_T_MAX] = pdict[self.KEY_CP_TIF_T]
 
-        if plotter is not None:
-            from spata.base.plotter import Plotter
+                    jdict[self.KEY_F_TIF_T_MEAN].append(pdict[self.KEY_CP_TIF_T])
 
-            if not isinstance(plotter, Plotter):
-                try:
-                    plotter = bool(plotter)
-                except Exception as e:
-                    raise TypeError(
-                        "The 'plotter' argument must be a Plotter object or a boolean"
-                    ) from e
+                    # Final Score = (T - F) * (1 - I)
+                    pdict[self.KEY_CP_TIF_SCORE] = (
+                        pdict[self.KEY_CP_TIF_T] - pdict[self.KEY_CP_TIF_F]
+                    ) * (1 - pdict[self.KEY_CP_TIF_I])
 
-                if plotter:
-                    plotter = Plotter()
-                else:
-                    plotter = None
+                    if pdict[self.KEY_CP_TIF_SCORE] < kdict[self.KEY_C_TIF_SCORE_MIN]:
+                        kdict[self.KEY_C_TIF_SCORE_MIN] = pdict[self.KEY_CP_TIF_SCORE]
 
-        if classes is None:
-            classes = [k for k in range(len(self.classes))]
-        else:
-            try:
-                classes = [int(item) for item in classes]
-            except Exception as e:
-                raise TypeError(
-                    "The 'classes' argument must be an array-like of class indices"
-                ) from e
+                    elif pdict[self.KEY_CP_TIF_SCORE] > kdict[self.KEY_C_TIF_SCORE_MAX]:
+                        kdict[self.KEY_C_TIF_SCORE_MAX] = pdict[self.KEY_CP_TIF_SCORE]
 
-            if len(classes) == 0:
-                raise ValueError("The 'classes' argument must not be empty")
-
-            for k in classes:
-                if k not in self.classes:
-                    raise ValueError(
-                        "The 'classes' argument contains invalid class indices"
+                    kdict[self.KEY_C_TIF_SCORE_MEAN].append(
+                        pdict[self.KEY_CP_TIF_SCORE]
                     )
 
-        if features is None:
-            features = [j for j in range(len(self.features))]
+                    if pdict[self.KEY_CP_TIF_SCORE] < jdict[self.KEY_F_TIF_SCORE_MIN]:
+                        jdict[self.KEY_F_TIF_SCORE_MIN] = pdict[self.KEY_CP_TIF_SCORE]
 
-            miniregions = {
-                k: {r: rdict[self.KEY_CR_COUNT_X] for r, rdict in krdict.items()}
-                for k, krdict in self.class_regions.items()
-            }
+                    elif pdict[self.KEY_CP_TIF_SCORE] > jdict[self.KEY_F_TIF_SCORE_MAX]:
+                        jdict[self.KEY_F_TIF_SCORE_MAX] = pdict[self.KEY_CP_TIF_SCORE]
 
-        else:
-            try:
-                features = [int(item) for item in features]
-            except Exception as e:
-                raise TypeError(
-                    "The 'features' argument must be an array-like of feature indices"
-                ) from e
-
-            if len(features) == 0:
-                raise ValueError("The 'features' argument must not be empty")
-
-            for j in features:
-                if j not in self.features:
-                    raise ValueError(
-                        "The 'features' argument contains invalid feature indices"
+                    jdict[self.KEY_F_TIF_SCORE_MEAN].append(
+                        pdict[self.KEY_CP_TIF_SCORE]
                     )
 
-            miniregions = {k: {} for k in classes}
+        # ------------------------------
 
-            for k in classes:
-                for r, rdict in self.class_regions[k].items():
-                    tup = tuple(r[j] for j in features)
+        for k, kdict in self.classes.items():
+            # Overall class means and stds
+            temp = np.array(kdict[self.KEY_C_TIF_T_MEAN])
+            kdict[self.KEY_C_TIF_T_MEAN] = temp.mean().item()
+            kdict[self.KEY_C_TIF_T_STD] = np.std(
+                temp, mean=kdict[self.KEY_C_TIF_T_MEAN], ddof=0
+            ).item()
 
-                    if tup in miniregions[k]:
-                        miniregions[k][tup] += rdict[self.KEY_CR_COUNT_X]
-                    else:
-                        miniregions[k][tup] = rdict[self.KEY_CR_COUNT_X]
+            temp = np.array(kdict[self.KEY_C_TIF_I_MEAN])
+            kdict[self.KEY_C_TIF_I_MEAN] = temp.mean().item()
+            kdict[self.KEY_C_TIF_I_STD] = np.std(
+                temp, mean=kdict[self.KEY_C_TIF_I_MEAN], ddof=0
+            ).item()
 
-        if plotter is not None:
-            alpha_scaling = 0.8 / self.info[self.KEY_I_COUNT_X]
+            temp = np.array(kdict[self.KEY_C_TIF_F_MEAN])
+            kdict[self.KEY_C_TIF_F_MEAN] = temp.mean().item()
+            kdict[self.KEY_C_TIF_F_STD] = np.std(
+                temp, mean=kdict[self.KEY_C_TIF_F_MEAN], ddof=0
+            ).item()
 
-            minilines = {k: {} for k in classes}
+            temp = np.array(kdict[self.KEY_C_TIF_SCORE_MEAN])
+            kdict[self.KEY_C_TIF_SCORE_MEAN] = temp.mean().item()
+            kdict[self.KEY_C_TIF_SCORE_STD] = np.std(
+                temp, mean=kdict[self.KEY_C_TIF_SCORE_MEAN], ddof=0
+            ).item()
 
-            for k in classes:
-                for r, val in miniregions[k].items():
-                    for minij in range(len(features)):
-                        minitup = [0 for _ in range(len(features))]
+        for j, jdict in self.features.items():
+            # Overall feature means and stds
+            temp = np.array(jdict[self.KEY_F_TIF_T_MEAN])
+            jdict[self.KEY_F_TIF_T_MEAN] = temp.mean().item()
+            jdict[self.KEY_F_TIF_T_STD] = np.std(
+                temp, mean=jdict[self.KEY_F_TIF_T_MEAN], ddof=0
+            ).item()
 
-                        if minij == 0:
-                            minitup[0] = r[0]
-                            minitup[-1] = r[-1]
-                        else:
-                            minitup[minij - 1] = r[minij - 1]
-                            minitup[minij] = r[minij]
+            temp = np.array(jdict[self.KEY_F_TIF_I_MEAN])
+            jdict[self.KEY_F_TIF_I_MEAN] = temp.mean().item()
+            jdict[self.KEY_F_TIF_I_STD] = np.std(
+                temp, mean=jdict[self.KEY_F_TIF_I_MEAN], ddof=0
+            ).item()
 
-                        minitup = tuple(minitup)
+            temp = np.array(jdict[self.KEY_F_TIF_F_MEAN])
+            jdict[self.KEY_F_TIF_F_MEAN] = temp.mean().item()
+            jdict[self.KEY_F_TIF_F_STD] = np.std(
+                temp, mean=jdict[self.KEY_F_TIF_F_MEAN], ddof=0
+            ).item()
 
-                        if minitup in minilines[k]:
-                            minilines[k][minitup] += val
-                        else:
-                            minilines[k][minitup] = val
+            temp = np.array(jdict[self.KEY_F_TIF_SCORE_MEAN])
+            jdict[self.KEY_F_TIF_SCORE_MEAN] = temp.mean().item()
+            jdict[self.KEY_F_TIF_SCORE_STD] = np.std(
+                temp, mean=jdict[self.KEY_F_TIF_SCORE_MEAN], ddof=0
+            ).item()
 
-            fig = plotter(
-                lines=[
-                    [[item / self._scaling for item in tup] for tup in krdict]
-                    for krdict in minilines.values()
-                ],
-                alphas=[
-                    [item * alpha_scaling + 0.2 for item in krdict.values()]
-                    for krdict in minilines.values()
-                ],
-                # alphas=[
-                #     [
-                #         (item * 0.8 / self.classes[k][self.KEY_C_COUNT_X]) + 0.2
-                #         for item in krdict.values()
-                #     ]
-                #     for k, krdict in minilines.items()
-                # ],
-                vertice_labels=[self.features[j][self.KEY_F_NAME] for j in features],
-                button_labels=[self.classes[k][self.KEY_C_NAME] for k in classes],
-                verify=False,
-            )
 
-            return miniregions, fig
-
-        return miniregions
+# ------------------------------

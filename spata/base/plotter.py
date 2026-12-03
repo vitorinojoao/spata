@@ -14,6 +14,8 @@ class Plotter:
     CONFIG_PLT_FIG_SIZE = (9, 9)
     CONFIG_PLT_FIG_STYLE = "seaborn-v0_8-colorblind"
 
+    # ------------------------------
+
     CONFIG_PLT_AXES_LIMITS = (0.01, 1.05)
     CONFIG_PLT_AXES_COLORS = (
         "#0173b2",
@@ -39,6 +41,8 @@ class Plotter:
         "+3.5\u03c3",  # "\u03bc+3.5\u03c3",
     )
 
+    # ------------------------------
+
     def __init__(
         self,
         show=True,
@@ -60,9 +64,9 @@ class Plotter:
             import matplotlib.pyplot as plt
             import matplotlib.projections as projections
         except Exception:
-            raise ImportError(
-                "The Plotter object requires the 'matplotlib' package. "
-                + "Please install this optional dependency with 'pip install spata[plots]'"
+            raise ModuleNotFoundError(
+                "Plotting requires the 'matplotlib' package."
+                + " Install this optional dependency with 'pip install spata[plots]'"
             )
 
         if self.CONFIG_PLT_RADAR_AXES not in projections.get_projection_names():
@@ -252,6 +256,8 @@ class Plotter:
 
         self.kwargs = kwargs
 
+    # ------------------------------
+
     def __init_radar_axes(self):
         import matplotlib.projections as projections
         from matplotlib.projections.polar import PolarAxes
@@ -299,6 +305,8 @@ class Plotter:
                 return theta
 
         projections.register_projection(RadarAxes)
+
+    # ------------------------------
 
     def __call__(
         self,
@@ -619,3 +627,6 @@ class Plotter:
                 )
 
         return self.fig
+
+
+# ------------------------------

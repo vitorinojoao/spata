@@ -6,6 +6,9 @@ import json
 import itertools
 import numpy as np
 
+from spata import __version__
+from spata.base.plotter import Plotter
+
 
 class Card:
     """Card"""
@@ -18,18 +21,19 @@ class Card:
     CONFIG_F_NAME_DEFAULT = "f"
     CONFIG_F_NAME_LENGTH = 20
 
+    CONFIG_BINS_DECIMAL_CASES_DEFAULT = 3
+    CONFIG_RESULTS_DECIMAL_CASES_DEFAULT = 3
+
     # ------------------------------
 
-    KEY_I_TIMESTAMP = "timestamp"
-    # KEY_I_INIT = "init"
     KEY_I_NAME = "name"
     KEY_I_GRANULARITY = "granularity"
     KEY_I_STORE_DTYPE = "dtype_optimized"
     KEY_I_SAFE_DTYPE = "dtype_safe"
     KEY_I_COUNT_F = "n_features"
     KEY_I_COUNT_P = "n_projections"
-    KEY_I_COUNT_X = "n_inverses"
     KEY_I_COUNT_R = "n_regions"
+    KEY_I_COUNT_X = "n_instances"
 
     KEY_F_INIT = "init"
     KEY_F_NAME = "name"
@@ -41,22 +45,12 @@ class Card:
 
     KEY_P_BIN_MIN = "bin_min"
     KEY_P_BIN_MAX = "bin_max"
-    KEY_P_COUNT_X = "n_inverses"
     KEY_P_COUNT_R = "n_regions"
+    KEY_P_COUNT_X = "n_instances"
 
-    KEY_R_COUNT_X = "n_inverses"
+    KEY_R_COUNT_X = "n_instances"
 
     # ------------------------------
-
-    # VAL_I_INIT_BYCLONE = "clone"
-    # VAL_I_INIT_BYDICT = "dict"
-    # VAL_I_INIT_BYX = "input"
-
-    # VALS_I_INIT = (
-    #     VAL_I_INIT_BYCLONE,
-    #     VAL_I_INIT_BYDICT,
-    #     VAL_I_INIT_BYX,
-    # )
 
     VAL_F_INIT_CONFIGURED = "configured"
     VAL_F_INIT_INFERRED = "inferred"
@@ -102,11 +96,13 @@ class Card:
         name=None,
         fnames=None,
         fdtypes=None,
-        keep_base=None,
-        random_state=None,
-        n_jobs=None,
+        verbose=False,
+        seed=False,
+        n_jobs=False,
+        keep_base=False,
     ):
-        self.info = {self.KEY_I_TIMESTAMP: int(time.time())}
+        self.timestamp = int(time.time())
+        self.info = {}
 
         # ------------------------------
 
@@ -148,35 +144,76 @@ class Card:
                     + "  in the (n_features, ) shape, where n_features matches the 'fnames' argument"
                 )
 
-        if keep_base is None:
-            keep_base = False
+        # ------------------------------
+
+        try:
+            self.verbose = bool(verbose)
+        except Exception as e:
+            raise TypeError(
+                "The 'verbose' argument must be False to remain silent,"
+                + " or True to enable output logging"
+            ) from e
+
+        # ------------------------------
+
+        if isinstance(seed, bool):
+            if seed:
+                self.seed = np.random.default_rng()
+            else:
+                self.seed = None
 
         else:
             try:
-                keep_base = bool(keep_base)
+                self.seed = np.random.default_rng(seed)
             except Exception as e:
-                raise TypeError("The 'keep_base' argument must be a boolean") from e
+                raise TypeError(
+                    "The 'seed' argument must be False to remain deterministic,"
+                    + " True to enable pseudo-random number generation,"
+                    + " an integer value to create a reproducible numpy Generator,"
+                    + " or an existing numpy Generator object to reuse it"
+                ) from e
 
-        try:
-            self.random_state = np.random.default_rng(random_state)
-        except Exception as e:
-            raise TypeError(
-                "The 'random_state' argument must be an integer value to enable reproducibility,"
-                + " a numpy Generator object to use it unaltered,"
-                + " or None to use pseudo-random numbers"
-            ) from e
+        # ------------------------------
 
-        if n_jobs is None:
-            self.n_jobs = None
+        if isinstance(n_jobs, bool):
+            if n_jobs:
+                self.n_jobs = -1
+            else:
+                self.n_jobs = None
 
         else:
             try:
                 self.n_jobs = int(n_jobs)
             except Exception as e:
                 raise TypeError(
-                    "The 'n_jobs' argument must be an integer value to enable parallel processing,"
-                    + " or 1 to disable paralellism"
+                    "The 'n_jobs' argument must be False to remain single-process,"
+                    + " True to enable parallel processing with the 'joblib' package,"
+                    + " or an integer value to specify the maximum parallel processes"
                 ) from e
+
+            if self.n_jobs == 0:
+                self.n_jobs = 1
+
+        if self.n_jobs:
+            try:
+                from joblib import effective_n_jobs
+
+                self.n_jobs = effective_n_jobs(self.n_jobs)
+            except Exception:
+                raise ModuleNotFoundError(
+                    "Parallel processing requires the 'joblib' package."
+                    + " Install this optional dependency with 'pip install spata[jobs]'"
+                )
+
+        # ------------------------------
+
+        try:
+            keep_base = bool(keep_base)
+        except Exception as e:
+            raise TypeError(
+                "The 'keep_base' argument must be False to remain a standalone Card,"
+                + " or True to also store base input for DataCards/ModelCards"
+            ) from e
 
         # ------------------------------
 
@@ -265,8 +302,12 @@ class Card:
             self._max_projection for _ in range(len(self.features))
         )
 
+    # ------------------------------
+
     def __str__(self):
         return f"{self.__class__.__name__}({str(self.info)[1:-1]})"
+
+    # ------------------------------
 
     def __eq__(self, other):
         if not isinstance(other, self.__class__):
@@ -300,6 +341,8 @@ class Card:
 
         return True
 
+    # ------------------------------
+
     def hexdigest(self):
         if not hasattr(self, "__hexdigest"):
             from hashlib import sha3_256
@@ -314,15 +357,17 @@ class Card:
 
         return self.__hexdigest
 
+    # ------------------------------
+
     def save(self, filepath=None):
         res = {
+            "version": __version__,
+            "timestamp": self.timestamp,
             "type": "spata",
             "subtype": "card",
-            # "version": __version__,
             "hexdigest": self.hexdigest(),
             "subhexdigest": self.hexdigest(),
             "info": {
-                self.KEY_I_TIMESTAMP: self.info[self.KEY_I_TIMESTAMP],
                 # self.KEY_I_INIT: self.info[self.KEY_I_INIT],
                 self.KEY_I_NAME: self.info[self.KEY_I_NAME],
                 self.KEY_I_GRANULARITY: self.info[self.KEY_I_GRANULARITY],
@@ -374,6 +419,269 @@ class Card:
                 ) from e
 
         return res
+
+    # ------------------------------
+
+    def plot(self, plotter=None, features=None):
+        if plotter is None:
+            plotter = Plotter()
+
+        elif not isinstance(plotter, Plotter):
+            raise TypeError(
+                "The 'plotter' argument must be a custom Plotter object,"
+                + " or None to use the default plot configuration"
+            )
+
+        miniregions, minicounts = self.unique_regions(
+            features=features, return_counts=True
+        )
+
+        if features is None:
+            features = list(self.features.keys())
+
+        alpha_scaling = 0.8 / self.info[self.KEY_I_COUNT_X]
+
+        minilines = {}
+
+        for r, count in zip(miniregions, minicounts):
+            for minij in range(len(features)):
+                tup = [0 for _ in range(len(features))]
+
+                if minij == 0:
+                    tup[0] = r[0]
+                    tup[-1] = r[-1]
+                else:
+                    tup[minij - 1] = r[minij - 1]
+                    tup[minij] = r[minij]
+
+                tup = tuple(tup)
+
+                if tup in minilines:
+                    minilines[tup] += count
+                else:
+                    minilines[tup] = count
+
+        fig = plotter(
+            lines=[[[item / self._scaling for item in tup] for tup in minilines]],
+            alphas=[[item * alpha_scaling + 0.2 for item in minilines.values()]],
+            vertice_labels=[self.features[int(j)][self.KEY_F_NAME] for j in features],
+            button_labels=[" "],
+            verify=False,
+        )
+
+        return fig
+
+    # ------------------------------
+
+    def unique_regions(
+        self,
+        regions=None,
+        features=None,
+        return_inverse=False,
+        return_counts=False,
+    ):
+        return_inverse = bool(return_inverse)
+        return_counts = bool(return_counts)
+        lenself = len(self.features)
+
+        # Keep all features
+        if features is None:
+            features = list(self.features.keys())
+
+        # Filter features
+        else:
+            try:
+                features = [int(item) for item in features]
+            except Exception as e:
+                raise TypeError(
+                    "The 'features' argument must be an array-like of feature indices"
+                ) from e
+
+            if not features or len(features) > lenself:
+                raise ValueError(
+                    "The 'features' argument must be an array-like with valid size"
+                )
+
+            for j in features:
+                if j not in self.features:
+                    raise ValueError(
+                        "The 'features' argument must contain valid feature indices"
+                    )
+
+        # Use the regions of this Card
+        if regions is None:
+            # Keep all regions of this Card
+            if len(features) == lenself:
+
+                miniregions = list(self.regions.keys())
+
+                if return_inverse:
+                    miniinverse = list(range(len(self.regions)))
+
+                if return_counts:
+                    minicounts = [
+                        rdict[self.KEY_R_COUNT_X] for rdict in self.regions.values()
+                    ]
+
+            # Filter regions of this Card
+            else:
+                miniregions = {}
+
+                if return_inverse:
+                    miniinverse = []
+                if return_counts:
+                    minicounts = []
+
+                i = 0
+                for r in self.regions:
+                    tup = tuple(r[j] for j in features)
+
+                    if tup in miniregions:
+                        if return_inverse:
+                            miniinverse.append(miniregions[tup])
+                        if return_counts:
+                            minicounts[miniregions[tup]] += self.regions[r][
+                                self.KEY_R_COUNT_X
+                            ]
+                    else:
+                        miniregions[tup] = i
+                        if return_inverse:
+                            miniinverse.append(i)
+                        if return_counts:
+                            minicounts.append(self.regions[r][self.KEY_R_COUNT_X])
+                        i += 1
+
+                miniregions = list(miniregions.keys())
+
+            if return_inverse and return_counts:
+                return miniregions, miniinverse, minicounts
+            elif return_inverse:
+                return miniregions, miniinverse
+            elif return_counts:
+                return miniregions, minicounts
+
+            return miniregions
+
+        # Use given regions of list/tuple/dict argument
+        elif isinstance(regions, (list, tuple, dict)):
+            if not regions:
+                raise ValueError(
+                    "The 'regions' argument must be None or a 2D array-like"
+                    + " in the (n_regions, n_features) shape"
+                )
+
+            miniregions = {}
+
+            if return_inverse:
+                miniinverse = []
+            if return_counts:
+                minicounts = []
+
+            i = 0
+
+            # Keep all regions of list/tuple/dict argument
+            if len(features) == lenself:
+                for r in regions:
+                    # But enforce simple filter to match features
+                    if len(r) > lenself:
+                        r = r[:lenself]
+
+                    r = tuple(r)
+
+                    if r in miniregions:
+                        if return_inverse:
+                            miniinverse.append(miniregions[r])
+                        if return_counts:
+                            minicounts[miniregions[r]] += 1
+                    else:
+                        miniregions[r] = i
+                        if return_inverse:
+                            miniinverse.append(i)
+                        if return_counts:
+                            minicounts.append(1)
+                        i += 1
+
+            # Filter regions of list/tuple/dict argument
+            else:
+                for r in regions:
+                    tup = tuple(r[j] for j in features)
+
+                    if tup in miniregions:
+                        if return_inverse:
+                            miniinverse.append(miniregions[tup])
+                        if return_counts:
+                            minicounts[miniregions[tup]] += 1
+                    else:
+                        miniregions[tup] = i
+                        if return_inverse:
+                            miniinverse.append(i)
+                        if return_counts:
+                            minicounts.append(1)
+                        i += 1
+
+            miniregions = list(miniregions.keys())
+
+            if return_inverse and return_counts:
+                return miniregions, miniinverse, minicounts
+            elif return_inverse:
+                return miniregions, miniinverse
+            elif return_counts:
+                return miniregions, minicounts
+
+            return miniregions
+
+        # Use given regions of ndarray argument
+        elif isinstance(regions, np.ndarray):
+            if len(regions.shape) != 2 or regions.shape[0] == 0:
+                raise TypeError(
+                    "The 'regions' argument must be None or a 2D array-like"
+                    + " in the (n_regions, n_features) shape"
+                )
+
+            # Filter regions of ndarray argument
+            if len(features) != lenself:
+                regions = regions[:, features]
+
+            # Keep all regions of ndarray argument
+            # But enforce simple filter to match features
+            elif regions.shape[1] > lenself:
+                regions = regions[:, :lenself]
+
+            res = np.unique(
+                regions,
+                return_index=True,
+                return_inverse=bool(return_inverse),
+                return_counts=bool(return_counts),
+                axis=0,
+                sorted=False,
+            )
+
+            order = np.argsort(res[1])
+            miniregions = [tuple(r.tolist()) for r in np.take(res[0], order, axis=0)]
+
+            if return_inverse:
+                temp = np.empty_like(order)
+                temp[order] = np.arange(len(order))
+                miniinverse = temp[res[2]].tolist()
+
+                if return_counts:
+                    return miniregions, miniinverse, res[3][order].tolist()
+
+                return miniregions, miniinverse
+
+            elif return_counts:
+                return miniregions, res[2][order].tolist()
+
+            return miniregions
+
+        # Invalid regions argument
+        else:
+            raise TypeError(
+                "The 'regions' argument must be None or a 2D array-like"
+                + " in the (n_regions, n_features) shape"
+            )
+
+    # ------------------------------
 
     def convert(
         self,
@@ -469,6 +777,8 @@ class Card:
 
         return res
 
+    # ------------------------------
+
     def generate(self, regions, quantity=1, realistic=True, return_list=True):
         try:
             quantity = int(quantity)
@@ -483,6 +793,11 @@ class Card:
         except Exception as e:
             raise TypeError("The 'realistic' argument must be a boolean") from e
 
+        if not isinstance(regions, (list, tuple, dict, np.ndarray)):
+            raise TypeError(
+                "The 'regions' argument must be a 2D array-like in the (n_regions, n_features) shape"
+            )
+
         res = []
 
         usedp = {j: {} for j in self.projections}
@@ -491,7 +806,7 @@ class Card:
             for r in regions:
                 if len(r) > len(self.features):
                     raise ValueError(
-                        "Generated regions must not have more features than this Card"
+                        "Regions to be generated must not have more features than this Card"
                     )
 
                 ritem = []
@@ -499,7 +814,7 @@ class Card:
                 for j, p in enumerate(r):
                     if p not in self.projections[j]:
                         raise ValueError(
-                            "Generated regions must use projections known by this Card"
+                            "Regions to be generated must use projections known by this Card"
                         )
 
                     if p not in usedp[j]:
@@ -564,6 +879,8 @@ class Card:
 
         return res
 
+    # ------------------------------
+
     def permutate(self, return_list=True, return_by_tuple=False):
         temp = self.info[self.KEY_I_GRANULARITY] - 1
 
@@ -578,6 +895,130 @@ class Card:
             res = [tuple(r) for r in res]
 
         return res
+
+    # ------------------------------
+
+    def neighbourhood(self, region, proximity=1, limit=3, verify=True):
+        if verify:
+            if not isinstance(region, (list, tuple, np.ndarray)) or len(region) != len(
+                self.features
+            ):
+                raise ValueError(
+                    "The 'region' argument must be a 1D array-like"
+                    + " in the (n_features,) shape"
+                )
+
+            for j, p in enumerate(region):
+                if p not in self.features[j]:
+                    raise ValueError(
+                        "The 'region' argument must contain"
+                        + " valid projections for this Card"
+                    )
+
+            try:
+                proximity = int(proximity)
+            except Exception as e:
+                raise TypeError(
+                    "The 'proximity' argument must be an integer value"
+                ) from e
+
+            try:
+                limit = int(limit)
+            except Exception as e:
+                raise TypeError("The 'limit' argument must be an integer value") from e
+
+        if limit == 0:
+            return []
+
+        neighbours = [
+            tuple(range(p - proximity, p + proximity + 1))
+            for j, p in enumerate(region)
+            if p in self.projections[j]
+        ]
+        neighbours = list(itertools.product(*neighbours))
+
+        res = []
+        for nb in neighbours:
+            if nb in self.regions:
+                res.append(nb)
+
+        if res:
+            return res
+
+        return self.neighbourhood(
+            region, proximity=proximity + 1, limit=limit - 1, verify=False
+        )
+
+    # ------------------------------
+
+    # def distance_regions(
+    #     self,
+    #     regions,
+    #     features=None,
+    #     distance_function=None,
+    #     return_closest=False,
+    # ):
+    #     return_closest = bool(return_closest)
+
+    #     if distance_function is not None:
+    #         try:
+    #             distance_function = np.vectorize(
+    #                 distance_function, signature="(n),(n)->()"
+    #             )
+    #         except Exception as e:
+    #             raise ValueError(
+    #                 "The 'distance_function' argument must be None, or a custom function"
+    #                 + " that receives two 1D array-likes in the (n_features,) shape,"
+    #                 + " and returns a scalar value for their distance"
+    #             ) from e
+
+    #     argregions, arginverse = self.unique_regions(
+    #         regions=regions, features=features, return_inverse=True
+    #     )
+
+    #     miniregions = self.unique_regions(features=features)
+
+    #     max_distance = (self._max_projection**2) * len(self.features)
+
+    #     res_distances = np.zeros(shape=(len(argregions),), dtype=float)
+    #     res_closest = []
+
+    #     for i, r in enumerate(argregions):
+    #         if r in miniregions:
+    #             if return_closest:
+    #                 res_closest.append(r)
+
+    #         else:
+    #             neighbours = self.neighbourhood(r, verify=False)
+
+    #             if neighbours:
+    #                 neighbours = np.array(neighbours)
+    #                 r = np.array(r)
+
+    #                 if distance_function is None:
+    #                     nb_distances = np.sum((neighbours - r) ** 2, axis=1)
+    #                 else:
+    #                     nb_distances = distance_function(neighbours, r)
+    #             else:
+    #                 nb_distances = [max_distance]
+
+    #             if return_closest:
+    #                 nb_min = np.argmin(nb_distances)
+    #                 res_distances[i] = nb_distances[nb_min]
+    #                 res_closest.append(tuple(neighbours[nb_min].tolist()))
+    #             else:
+    #                 res_distances[i] = np.min(nb_distances)
+
+    #     res_distances = np.sqrt(res_distances) / self._scaling
+    #     res_distances = res_distances[arginverse]
+
+    #     if return_closest:
+    #         res_closest = [res_closest[i] for i in arginverse]
+    #         return res_distances, res_closest
+
+    #     return res_distances
+
+    # # ------------------------------
 
     # def generate_permutated(
     #     self, quantity=1, realistic=True, return_list=True, return_by_tuple=False
@@ -671,6 +1112,8 @@ class Card:
 
     #     return res
 
+    # ------------------------------
+
     def __prepare_info(self, granularity, name, prevgranularity=None, prevname=None):
         if name is None:
             if prevname is None:
@@ -734,6 +1177,8 @@ class Card:
             str(self.BIN_5) * self.info[self.KEY_I_GRANULARITY]
         )
 
+    # ------------------------------
+
     def __prepare_input(self, X):
         ## Identify how to access the columns of 'X'
         if isinstance(X, np.ndarray):
@@ -781,7 +1226,7 @@ class Card:
 
             try:
                 Xbycols = [
-                    np.nan_to_num(np.array(X[:, j], copy=False, ndmin=1), copy=False)
+                    np.nan_to_num(np.array(X[:, j], copy=None, ndmin=1), copy=None)
                     for j in range(ncols)
                 ]
             except Exception:
@@ -802,7 +1247,7 @@ class Card:
             while more:
                 try:
                     farray = np.nan_to_num(
-                        np.array(farray, copy=False, ndmin=1), copy=False
+                        np.array(farray, copy=None, ndmin=1), copy=None
                     )
                     new_nrows = farray.shape[0]
                 except Exception:
@@ -849,6 +1294,111 @@ class Card:
             )
 
         return Xbycols, nrows, ncols
+
+    # ------------------------------
+
+    def __prepare_features(self, Xbycols, ncols, fnames, fdtypes):
+        ## Setup 'features' dictionary
+        if fnames is None:
+            # With default feature name
+            self.features = {
+                j: {
+                    self.KEY_F_NAME: f"{self.CONFIG_F_NAME_DEFAULT}{str(j)}"[
+                        : self.CONFIG_F_NAME_LENGTH
+                    ]
+                }
+                for j in range(ncols)
+            }
+
+        else:
+            # With provided feature names
+            if len(fnames) != ncols:
+                raise ValueError(
+                    "The 'fnames' argument must be an array-like"
+                    + " of feature names in the (n_features, ) shape,"
+                    + " where n_features matches the 'X' argument"
+                )
+
+            self.features = {
+                j: {self.KEY_F_NAME: item[: self.CONFIG_F_NAME_LENGTH]}
+                for j, item in enumerate(fnames)
+            }
+
+        # ------------------------------
+
+        ## Add dtypes to 'features' dictionary
+        if fdtypes is None:
+            # With inferred numpy dtypes
+            for j in range(ncols):
+                dtype = Xbycols[j].dtype
+
+                if np.issubdtype(dtype, np.inexact):
+                    # Inferred dtype was floating point
+                    if np.all(np.mod(Xbycols[j], 1) == 0):
+                        # But data is integer
+                        Xbycols[j] = Xbycols[j].astype(int)
+                        self.features[j][self.KEY_F_TYPE] = self.VAL_F_TYPE_DISCRETE
+
+                    else:
+                        # And data is floating point
+                        self.features[j][self.KEY_F_TYPE] = self.VAL_F_TYPE_CONTINUOUS
+
+                elif np.issubdtype(dtype, np.integer):
+                    # Inferred dtype was integer
+                    self.features[j][self.KEY_F_TYPE] = self.VAL_F_TYPE_DISCRETE
+
+                else:
+                    raise ValueError(
+                        f"The 'X' argument contains an invalid numpy dtype in feature {j}"
+                    )
+
+                min_dtype = np.min_scalar_type(Xbycols[j])
+
+                if min_dtype != dtype:
+                    # Technical dtype can be optimized in X
+                    Xbycols[j] = Xbycols[j].astype(min_dtype)
+                    dtype = min_dtype
+
+                self.features[j][self.KEY_F_DTYPE] = dtype.name
+                self.features[j][self.KEY_F_INIT] = self.VAL_F_INIT_INFERRED
+
+        else:
+            # With provided numpy dtypes
+            if len(fdtypes) != ncols:
+                raise ValueError(
+                    "The 'fdtypes' argument must be an array-like of numpy dtypes"
+                    + "  in the (n_features, ) shape, where n_features matches the 'X' argument"
+                )
+
+            for j, item in enumerate(fdtypes):
+                if np.issubdtype(item, np.inexact):
+                    # Provided dtype was floating point
+                    self.features[j][self.KEY_F_TYPE] = self.VAL_F_TYPE_CONTINUOUS
+
+                elif np.issubdtype(item, np.integer):
+                    # Provided dtype was integer
+                    self.features[j][self.KEY_F_TYPE] = self.VAL_F_TYPE_DISCRETE
+
+                else:
+                    raise ValueError(
+                        "The 'fdtypes' argument contains invalid numpy dtypes for a Card"
+                    )
+
+                item = np.dtype(item)
+
+                if item != Xbycols[j].dtype:
+                    # Provided dtype was different from X
+                    try:
+                        Xbycols[j] = Xbycols[j].astype(item)
+                    except Exception as e:
+                        raise ValueError(
+                            "The 'fdtypes' argument contains numpy dtypes incompatible with the data of the 'X' argument"
+                        ) from e
+
+                self.features[j][self.KEY_F_DTYPE] = item.name
+                self.features[j][self.KEY_F_INIT] = self.VAL_F_INIT_CONFIGURED
+
+    # ------------------------------
 
     def __init_from_dict(
         self,
@@ -1060,7 +1610,7 @@ class Card:
                         tuple(int(p / self._downscaling) for p in r) for r in X_base
                     ]
 
-        # ------------------------------
+    # ------------------------------
 
     def __init_from_input(
         self,
@@ -1076,120 +1626,48 @@ class Card:
 
         Xbycols, nrows, ncols = self.__prepare_input(X)
 
-        # ------------------------------
-
-        ## Setup 'features' dictionary
-        if fnames is None:
-            # With default feature name
-            self.features = {
-                j: {
-                    self.KEY_F_NAME: f"{self.CONFIG_F_NAME_DEFAULT}{str(j)}"[
-                        : self.CONFIG_F_NAME_LENGTH
-                    ]
-                }
-                for j in range(ncols)
-            }
-
-        else:
-            # With provided feature names
-            if len(fnames) != ncols:
-                raise ValueError(
-                    "The 'fnames' argument must be an array-like"
-                    + " of feature names in the (n_features, ) shape,"
-                    + " where n_features matches the 'X' argument"
-                )
-
-            self.features = {
-                j: {self.KEY_F_NAME: item[: self.CONFIG_F_NAME_LENGTH]}
-                for j, item in enumerate(fnames)
-            }
+        self.__prepare_features(Xbycols, ncols, fnames, fdtypes)
 
         # ------------------------------
 
-        ## Add dtypes to 'features' dictionary
-        if fdtypes is None:
-            # With inferred numpy dtypes
-            for j in range(ncols):
-                dtype = Xbycols[j].dtype
-
-                if np.issubdtype(dtype, np.inexact):
-                    # Inferred dtype was floating point
-                    if np.all(np.mod(Xbycols[j], 1) == 0):
-                        # But data is integer
-                        Xbycols[j] = Xbycols[j].astype(int)
-                        self.features[j][self.KEY_F_TYPE] = self.VAL_F_TYPE_DISCRETE
-
-                    else:
-                        # And data is floating point
-                        self.features[j][self.KEY_F_TYPE] = self.VAL_F_TYPE_CONTINUOUS
-
-                elif np.issubdtype(dtype, np.integer):
-                    # Inferred dtype was integer
-                    self.features[j][self.KEY_F_TYPE] = self.VAL_F_TYPE_DISCRETE
-
-                else:
-                    raise ValueError(
-                        f"The 'X' argument contains an invalid numpy dtype in feature {j}"
-                    )
-
-                min_dtype = np.min_scalar_type(Xbycols[j])
-
-                if min_dtype != dtype:
-                    # Technical dtype can be optimized in X
-                    Xbycols[j] = Xbycols[j].astype(min_dtype)
-                    dtype = min_dtype
-
-                self.features[j][self.KEY_F_DTYPE] = dtype.name
-                self.features[j][self.KEY_F_INIT] = self.VAL_F_INIT_INFERRED
-
-        else:
-            # With provided numpy dtypes
-            if len(fdtypes) != ncols:
-                raise ValueError(
-                    "The 'fdtypes' argument must be an array-like of numpy dtypes"
-                    + "  in the (n_features, ) shape, where n_features matches the 'X' argument"
-                )
-
-            for j, item in enumerate(fdtypes):
-                if np.issubdtype(item, np.inexact):
-                    # Provided dtype was floating point
-                    self.features[j][self.KEY_F_TYPE] = self.VAL_F_TYPE_CONTINUOUS
-
-                elif np.issubdtype(item, np.integer):
-                    # Provided dtype was integer
-                    self.features[j][self.KEY_F_TYPE] = self.VAL_F_TYPE_DISCRETE
-
-                else:
-                    raise ValueError(
-                        "The 'fdtypes' argument contains invalid numpy dtypes for a Card"
-                    )
-
-                item = np.dtype(item)
-
-                if item != Xbycols[j].dtype:
-                    # Provided dtype was different from X
-                    try:
-                        Xbycols[j] = Xbycols[j].astype(item)
-                    except Exception as e:
-                        raise ValueError(
-                            "The 'fdtypes' argument contains numpy dtypes incompatible with the data of the 'X' argument"
-                        ) from e
-
-                self.features[j][self.KEY_F_DTYPE] = item.name
-                self.features[j][self.KEY_F_INIT] = self.VAL_F_INIT_CONFIGURED
-
-        # ------------------------------
-
-        self.info[self.KEY_I_COUNT_F] = len(self.features)
+        self.info[self.KEY_I_COUNT_F] = ncols
         self.info[self.KEY_I_COUNT_P] = 0
 
         # ------------------------------
 
         self.projections = {j: {} for j in range(self.info[self.KEY_I_COUNT_F])}
 
-        for j, farray in enumerate(Xbycols):
-            Xbycols[j] = self.__analyze_feature(farray, self.projections[j])
+        Xconverted = []
 
+        if self.n_jobs:
+            from joblib import Parallel, delayed, parallel_backend
+
+            with parallel_backend("loky"):
+                results = Parallel(n_jobs=self.n_jobs)(
+                    delayed(analyze_feature)(
+                        farray,
+                        self.info[self.KEY_I_GRANULARITY],
+                        self.info[self.KEY_I_STORE_DTYPE],
+                    )
+                    for farray in Xbycols
+                )
+
+                for j, (result1, result2) in enumerate(results):
+                    Xconverted.append(result1)
+                    self.projections[j] = result2
+
+        else:
+            for j, farray in enumerate(Xbycols):
+                results = analyze_feature(
+                    farray,
+                    self.info[self.KEY_I_GRANULARITY],
+                    self.info[self.KEY_I_STORE_DTYPE],
+                )
+
+                Xconverted.append(results[0])
+                self.projections[j] = results[1]
+
+        for j, farray in enumerate(Xbycols):
             ptup = tuple(self.projections[j].keys())
 
             # Fast way to obtain 'projection_min' and 'projection_max'
@@ -1215,7 +1693,7 @@ class Card:
         if keep_base:
             self.base = []
 
-        Xiter = np.nditer(tuple(Xbycols))
+        Xiter = np.nditer(tuple(Xconverted))
 
         for tup in Xiter:
             tup = tuple(p.item() for p in tup)
@@ -1244,425 +1722,7 @@ class Card:
             else sum(len(rdict[self.KEY_R_COUNT_X]) for rdict in self.regions.values())
         )
 
-        # ------------------------------
-
-    def __analyze_feature(self, farray, jpdict):
-        # Prepare recursive function
-        minmin = float(farray.min().item())
-
-        return self.__analyze_recursive(
-            np.zeros(farray.shape, dtype=self.info[self.KEY_I_STORE_DTYPE]),
-            farray,
-            jpdict,
-            minmin,
-            minmin,
-            float(farray.max().item()),
-            self.info[self.KEY_I_GRANULARITY],
-            0,
-        )
-
-    def __analyze_recursive(
-        self,
-        new_farray,
-        farray,
-        jpdict,
-        minmin,
-        fmin,
-        fmax,
-        level,
-        prevcode,
-    ):
-        # Prepare current granularity level
-        level -= 1
-        prevcode *= 10
-
-        # Compute mean and population standard deviation of current subarray
-        fmean = farray.mean().item()
-        fstd = farray.std(mean=fmean, ddof=0).item()
-        f0half = fstd / 2
-        f1half = fstd + f0half
-        f2half = fstd + f1half
-        f3half = fstd + f2half
-
-        minus0half = fmean - f0half
-        # if discrete:
-        #     minus0half = math.floor(minus0half)
-
-        if minus0half > fmin and minus0half != fmax:
-            minus1half = fmean - f1half
-            # if discrete:
-            #     minus1half = math.floor(minus1half)
-
-            if minus1half > fmin and minus1half != minus0half:
-                minus2half = fmean - f2half
-                # if discrete:
-                #     minus2half = math.floor(minus2half)
-
-                if minus2half > fmin and minus2half != minus1half:
-                    minus3half = fmean - f3half
-                    # if discrete:
-                    #     minus3half = math.floor(minus3half)
-
-                    if minus3half > fmin and minus3half != minus2half:
-
-                        code = prevcode + self.BIN_1
-                        mask = (
-                            (farray > fmin) & (farray <= minus3half)
-                            if fmin != minmin
-                            else (farray >= fmin) & (farray <= minus3half)
-                        )
-
-                        # Analyze branch of code C1
-                        if mask.any():
-                            mmfarray = farray[mask]
-
-                            jpdict[code] = {
-                                self.KEY_P_BIN_MIN: fmin,
-                                self.KEY_P_BIN_MAX: minus3half,
-                                self.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
-                                self.KEY_P_COUNT_R: 0,
-                            }
-
-                            # Secondary stopping condition:
-                            # Reached maximum granularity level
-                            if level == 0:
-                                new_farray[mask] = code
-
-                            else:
-                                new_farray[mask] = self.__analyze_recursive(
-                                    new_farray[mask],
-                                    mmfarray,
-                                    jpdict,
-                                    minmin,
-                                    fmin,
-                                    minus3half,
-                                    level,
-                                    code,
-                                )
-
-                    else:
-                        minus3half = fmin
-
-                    code = prevcode + self.BIN_2
-                    mask = (
-                        (farray > minus3half) & (farray <= minus2half)
-                        if minus3half != minmin
-                        else (farray >= minus3half) & (farray <= minus2half)
-                    )
-
-                    # Analyze branch of code C2
-                    if mask.any():
-                        mmfarray = farray[mask]
-
-                        jpdict[code] = {
-                            self.KEY_P_BIN_MIN: minus3half,
-                            self.KEY_P_BIN_MAX: minus2half,
-                            self.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
-                            self.KEY_P_COUNT_R: 0,
-                        }
-
-                        # Secondary stopping condition:
-                        # Reached maximum granularity level
-                        if level == 0:
-                            new_farray[mask] = code
-
-                        else:
-                            new_farray[mask] = self.__analyze_recursive(
-                                new_farray[mask],
-                                mmfarray,
-                                jpdict,
-                                minmin,
-                                minus3half,
-                                minus2half,
-                                level,
-                                code,
-                            )
-
-                else:
-                    minus2half = fmin
-
-                code = prevcode + self.BIN_3
-                mask = (
-                    (farray > minus2half) & (farray <= minus1half)
-                    if minus2half != minmin
-                    else (farray >= minus2half) & (farray <= minus1half)
-                )
-
-                # Analyze branch of code C3
-                if mask.any():
-                    mmfarray = farray[mask]
-
-                    jpdict[code] = {
-                        self.KEY_P_BIN_MIN: minus2half,
-                        self.KEY_P_BIN_MAX: minus1half,
-                        self.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
-                        self.KEY_P_COUNT_R: 0,
-                    }
-
-                    # Secondary stopping condition:
-                    # Reached maximum granularity level
-                    if level == 0:
-                        new_farray[mask] = code
-
-                    else:
-                        new_farray[mask] = self.__analyze_recursive(
-                            new_farray[mask],
-                            mmfarray,
-                            jpdict,
-                            minmin,
-                            minus2half,
-                            minus1half,
-                            level,
-                            code,
-                        )
-
-            else:
-                minus1half = fmin
-
-            code = prevcode + self.BIN_4
-            mask = (
-                (farray > minus1half) & (farray <= minus0half)
-                if minus1half != minmin
-                else (farray >= minus1half) & (farray <= minus0half)
-            )
-
-            # Analyze branch of code C4
-            if mask.any():
-                mmfarray = farray[mask]
-
-                jpdict[code] = {
-                    self.KEY_P_BIN_MIN: minus1half,
-                    self.KEY_P_BIN_MAX: minus0half,
-                    self.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
-                    self.KEY_P_COUNT_R: 0,
-                }
-
-                # Secondary stopping condition:
-                # Reached maximum granularity level
-                if level == 0:
-                    new_farray[mask] = code
-
-                else:
-                    new_farray[mask] = self.__analyze_recursive(
-                        new_farray[mask],
-                        mmfarray,
-                        jpdict,
-                        minmin,
-                        minus1half,
-                        minus0half,
-                        level,
-                        code,
-                    )
-
-        else:
-            minus0half = fmin
-
-        plus0half = fmean + f0half
-        # if discrete:
-        #     plus0half = math.ceil(plus0half)
-
-        if plus0half > fmax or plus0half == minus0half:
-            plus0half = fmax
-
-        code = prevcode + self.BIN_5
-        mask = (
-            (farray > minus0half) & (farray <= plus0half)
-            if minus0half != minmin
-            else (farray >= minus0half) & (farray <= plus0half)
-        )
-
-        # Analyze branch of code C5 (center code)
-        if mask.any():
-            mmfarray = farray[mask]
-
-            jpdict[code] = {
-                self.KEY_P_BIN_MIN: minus0half,
-                self.KEY_P_BIN_MAX: plus0half,
-                self.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
-                self.KEY_P_COUNT_R: 0,
-            }
-
-            # Primary stopping condition:
-            # Current subarray cannot be split any further
-            # Remaining granularity levels will only have code C5 (center code)
-            if mask.all():
-                if level != 0:
-                    prevcode = code
-                    for _ in range(level):
-                        code = code * 10 + self.BIN_5
-                        jpdict[code] = jpdict[prevcode]
-
-                new_farray[:] = code
-                return new_farray
-
-            # Secondary stopping condition:
-            # Reached maximum granularity level
-            if level == 0:
-                new_farray[mask] = code
-
-            else:
-                new_farray[mask] = self.__analyze_recursive(
-                    new_farray[mask],
-                    mmfarray,
-                    jpdict,
-                    minmin,
-                    minus0half,
-                    plus0half,
-                    level,
-                    code,
-                )
-
-        if plus0half < fmax:
-            plus1half = fmean + f1half
-            # if discrete:
-            #     plus1half = math.ceil(plus1half)
-
-            if plus1half > fmax or plus1half == plus0half:
-                plus1half = fmax
-
-            code = prevcode + self.BIN_6
-            mask = (farray > plus0half) & (farray <= plus1half)
-
-            # Analyze branch of code C6
-            if mask.any():
-                mmfarray = farray[mask]
-
-                jpdict[code] = {
-                    self.KEY_P_BIN_MIN: plus0half,
-                    self.KEY_P_BIN_MAX: plus1half,
-                    self.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
-                    self.KEY_P_COUNT_R: 0,
-                }
-
-                # Secondary stopping condition:
-                # Reached maximum granularity level
-                if level == 0:
-                    new_farray[mask] = code
-
-                else:
-                    new_farray[mask] = self.__analyze_recursive(
-                        new_farray[mask],
-                        mmfarray,
-                        jpdict,
-                        minmin,
-                        plus0half,
-                        plus1half,
-                        level,
-                        code,
-                    )
-
-            if plus1half < fmax:
-                plus2half = fmean + f2half
-                # if discrete:
-                #     plus2half = math.ceil(plus2half)
-
-                if plus2half > fmax or plus2half == plus1half:
-                    plus2half = fmax
-
-                code = prevcode + self.BIN_7
-                mask = (farray > plus1half) & (farray <= plus2half)
-
-                # Analyze branch of code C7
-                if mask.any():
-                    mmfarray = farray[mask]
-
-                    jpdict[code] = {
-                        self.KEY_P_BIN_MIN: plus1half,
-                        self.KEY_P_BIN_MAX: plus2half,
-                        self.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
-                        self.KEY_P_COUNT_R: 0,
-                    }
-
-                    # Secondary stopping condition:
-                    # Reached maximum granularity level
-                    if level == 0:
-                        new_farray[mask] = code
-
-                    else:
-                        new_farray[mask] = self.__analyze_recursive(
-                            new_farray[mask],
-                            mmfarray,
-                            jpdict,
-                            minmin,
-                            plus1half,
-                            plus2half,
-                            level,
-                            code,
-                        )
-
-                if plus2half < fmax:
-                    plus3half = fmean + f3half
-                    # if discrete:
-                    #     plus3half = math.ceil(plus3half)
-
-                    if plus3half > fmax or plus3half == plus2half:
-                        plus3half = fmax
-
-                    code = prevcode + self.BIN_8
-                    mask = (farray > plus2half) & (farray <= plus3half)
-
-                    # Analyze branch of code C8
-                    if mask.any():
-                        mmfarray = farray[mask]
-
-                        jpdict[code] = {
-                            self.KEY_P_BIN_MIN: plus2half,
-                            self.KEY_P_BIN_MAX: plus3half,
-                            self.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
-                            self.KEY_P_COUNT_R: 0,
-                        }
-
-                        # Secondary stopping condition:
-                        # Reached maximum granularity level
-                        if level == 0:
-                            new_farray[mask] = code
-
-                        else:
-                            new_farray[mask] = self.__analyze_recursive(
-                                new_farray[mask],
-                                mmfarray,
-                                jpdict,
-                                minmin,
-                                plus2half,
-                                plus3half,
-                                level,
-                                code,
-                            )
-
-                    if plus3half < fmax:
-
-                        code = prevcode + self.BIN_9
-                        mask = (farray > plus3half) & (farray <= fmax)
-
-                        # Analyze branch of code C9
-                        if mask.any():
-                            mmfarray = farray[mask]
-
-                            jpdict[code] = {
-                                self.KEY_P_BIN_MIN: plus3half,
-                                self.KEY_P_BIN_MAX: fmax,
-                                self.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
-                                self.KEY_P_COUNT_R: 0,
-                            }
-
-                            # Secondary stopping condition:
-                            # Reached maximum granularity level
-                            if level == 0:
-                                new_farray[mask] = code
-
-                            else:
-                                new_farray[mask] = self.__analyze_recursive(
-                                    new_farray[mask],
-                                    mmfarray,
-                                    jpdict,
-                                    minmin,
-                                    plus3half,
-                                    fmax,
-                                    level,
-                                    code,
-                                )
-
-        return new_farray
+    # ------------------------------
 
     def __convert_feature(self, farray, j):
         # Prepare recursive function
@@ -1714,6 +1774,8 @@ class Card:
                 0,
             )
 
+    # ------------------------------
+
     def __convert_recursive(
         self,
         new_farray,
@@ -1761,88 +1823,434 @@ class Card:
 
         return new_farray
 
-    def summary(self, plotter=None, features=None):
 
-        if plotter is not None:
-            from spata.base.plotter import Plotter
+# ------------------------------
 
-            if not isinstance(plotter, Plotter):
-                try:
-                    plotter = bool(plotter)
-                except Exception as e:
-                    raise TypeError(
-                        "The 'plotter' argument must be a Plotter object or a boolean"
-                    ) from e
 
-                if plotter:
-                    plotter = Plotter()
-                else:
-                    plotter = None
+def analyze_feature(farray, granularity, dtype):
+    # Prepare recursive function
+    minmin = float(farray.min().item())
 
-        if features is None:
-            features = [j for j in range(len(self.features))]
+    jpdict = {}
 
-            miniregions = {
-                r: rdict[self.KEY_R_COUNT_X] for r, rdict in self.regions.items()
-            }
+    converted = analyze_recursive(
+        np.zeros(farray.shape, dtype=dtype),
+        farray,
+        jpdict,
+        minmin,
+        minmin,
+        float(farray.max().item()),
+        granularity,
+        0,
+    )
 
-        else:
-            try:
-                features = [int(item) for item in features]
-            except Exception as e:
-                raise TypeError(
-                    "The 'features' argument must be an array-like of feature indices"
-                ) from e
+    return converted, jpdict
 
-            if len(features) == 0:
-                raise ValueError("The 'features' argument contains must not be empty")
 
-            for j in features:
-                if j not in self.features:
-                    raise ValueError(
-                        "The 'features' argument contains invalid feature indices"
+# ------------------------------
+
+
+def analyze_recursive(
+    new_farray,
+    farray,
+    jpdict,
+    minmin,
+    fmin,
+    fmax,
+    level,
+    prevcode,
+):
+    # Prepare current granularity level
+    level -= 1
+    prevcode *= 10
+
+    # Compute mean and population standard deviation of current subarray
+    fmean = farray.mean().item()
+    fstd = farray.std(mean=fmean, ddof=0).item()
+    f0half = fstd / 2
+    f1half = fstd + f0half
+    f2half = fstd + f1half
+    f3half = fstd + f2half
+
+    minus0half = fmean - f0half
+    # if discrete:
+    #     minus0half = math.floor(minus0half)
+
+    if minus0half > fmin and minus0half != fmax:
+        minus1half = fmean - f1half
+        # if discrete:
+        #     minus1half = math.floor(minus1half)
+
+        if minus1half > fmin and minus1half != minus0half:
+            minus2half = fmean - f2half
+            # if discrete:
+            #     minus2half = math.floor(minus2half)
+
+            if minus2half > fmin and minus2half != minus1half:
+                minus3half = fmean - f3half
+                # if discrete:
+                #     minus3half = math.floor(minus3half)
+
+                if minus3half > fmin and minus3half != minus2half:
+
+                    code = prevcode + Card.BIN_1
+                    mask = (
+                        (farray > fmin) & (farray <= minus3half)
+                        if fmin != minmin
+                        else (farray >= fmin) & (farray <= minus3half)
                     )
 
-            miniregions = {}
+                    # Analyze branch of code C1
+                    if mask.any():
+                        mmfarray = farray[mask]
 
-            for r, rdict in self.regions.items():
-                tup = tuple(r[j] for j in features)
+                        jpdict[code] = {
+                            Card.KEY_P_BIN_MIN: fmin,
+                            Card.KEY_P_BIN_MAX: minus3half,
+                            Card.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
+                            Card.KEY_P_COUNT_R: 0,
+                        }
 
-                if tup in miniregions:
-                    miniregions[tup] += rdict[self.KEY_R_COUNT_X]
+                        # Secondary stopping condition:
+                        # Reached maximum granularity level
+                        if level == 0:
+                            new_farray[mask] = code
+
+                        else:
+                            new_farray[mask] = analyze_recursive(
+                                new_farray[mask],
+                                mmfarray,
+                                jpdict,
+                                minmin,
+                                fmin,
+                                minus3half,
+                                level,
+                                code,
+                            )
+
                 else:
-                    miniregions[tup] = rdict[self.KEY_R_COUNT_X]
+                    minus3half = fmin
 
-        if plotter is not None:
-            alpha_scaling = 0.8 / self.info[self.KEY_I_COUNT_X]
+                code = prevcode + Card.BIN_2
+                mask = (
+                    (farray > minus3half) & (farray <= minus2half)
+                    if minus3half != minmin
+                    else (farray >= minus3half) & (farray <= minus2half)
+                )
 
-            minilines = {}
+                # Analyze branch of code C2
+                if mask.any():
+                    mmfarray = farray[mask]
 
-            for r, val in miniregions.items():
-                for minij in range(len(features)):
-                    minitup = [0 for _ in range(len(features))]
+                    jpdict[code] = {
+                        Card.KEY_P_BIN_MIN: minus3half,
+                        Card.KEY_P_BIN_MAX: minus2half,
+                        Card.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
+                        Card.KEY_P_COUNT_R: 0,
+                    }
 
-                    if minij == 0:
-                        minitup[0] = r[0]
-                        minitup[-1] = r[-1]
+                    # Secondary stopping condition:
+                    # Reached maximum granularity level
+                    if level == 0:
+                        new_farray[mask] = code
+
                     else:
-                        minitup[minij - 1] = r[minij - 1]
-                        minitup[minij] = r[minij]
+                        new_farray[mask] = analyze_recursive(
+                            new_farray[mask],
+                            mmfarray,
+                            jpdict,
+                            minmin,
+                            minus3half,
+                            minus2half,
+                            level,
+                            code,
+                        )
 
-                    minitup = tuple(minitup)
+            else:
+                minus2half = fmin
 
-                    if minitup in minilines:
-                        minilines[minitup] += val
-                    else:
-                        minilines[minitup] = val
-
-            fig = plotter(
-                lines=[[[item / self._scaling for item in tup] for tup in minilines]],
-                alphas=[[item * alpha_scaling + 0.2 for item in minilines.values()]],
-                vertice_labels=[self.features[j][self.KEY_F_NAME] for j in features],
-                verify=False,
+            code = prevcode + Card.BIN_3
+            mask = (
+                (farray > minus2half) & (farray <= minus1half)
+                if minus2half != minmin
+                else (farray >= minus2half) & (farray <= minus1half)
             )
 
-            return miniregions, fig
+            # Analyze branch of code C3
+            if mask.any():
+                mmfarray = farray[mask]
 
-        return miniregions
+                jpdict[code] = {
+                    Card.KEY_P_BIN_MIN: minus2half,
+                    Card.KEY_P_BIN_MAX: minus1half,
+                    Card.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
+                    Card.KEY_P_COUNT_R: 0,
+                }
+
+                # Secondary stopping condition:
+                # Reached maximum granularity level
+                if level == 0:
+                    new_farray[mask] = code
+
+                else:
+                    new_farray[mask] = analyze_recursive(
+                        new_farray[mask],
+                        mmfarray,
+                        jpdict,
+                        minmin,
+                        minus2half,
+                        minus1half,
+                        level,
+                        code,
+                    )
+
+        else:
+            minus1half = fmin
+
+        code = prevcode + Card.BIN_4
+        mask = (
+            (farray > minus1half) & (farray <= minus0half)
+            if minus1half != minmin
+            else (farray >= minus1half) & (farray <= minus0half)
+        )
+
+        # Analyze branch of code C4
+        if mask.any():
+            mmfarray = farray[mask]
+
+            jpdict[code] = {
+                Card.KEY_P_BIN_MIN: minus1half,
+                Card.KEY_P_BIN_MAX: minus0half,
+                Card.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
+                Card.KEY_P_COUNT_R: 0,
+            }
+
+            # Secondary stopping condition:
+            # Reached maximum granularity level
+            if level == 0:
+                new_farray[mask] = code
+
+            else:
+                new_farray[mask] = analyze_recursive(
+                    new_farray[mask],
+                    mmfarray,
+                    jpdict,
+                    minmin,
+                    minus1half,
+                    minus0half,
+                    level,
+                    code,
+                )
+
+    else:
+        minus0half = fmin
+
+    plus0half = fmean + f0half
+    # if discrete:
+    #     plus0half = math.ceil(plus0half)
+
+    if plus0half > fmax or plus0half == minus0half:
+        plus0half = fmax
+
+    code = prevcode + Card.BIN_5
+    mask = (
+        (farray > minus0half) & (farray <= plus0half)
+        if minus0half != minmin
+        else (farray >= minus0half) & (farray <= plus0half)
+    )
+
+    # Analyze branch of code C5 (center code)
+    if mask.any():
+        mmfarray = farray[mask]
+
+        jpdict[code] = {
+            Card.KEY_P_BIN_MIN: minus0half,
+            Card.KEY_P_BIN_MAX: plus0half,
+            Card.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
+            Card.KEY_P_COUNT_R: 0,
+        }
+
+        # Primary stopping condition:
+        # Current subarray cannot be split any further
+        # Remaining granularity levels will only have code C5 (center code)
+        if mask.all():
+            if level != 0:
+                prevcode = code
+                for _ in range(level):
+                    code = code * 10 + Card.BIN_5
+                    jpdict[code] = jpdict[prevcode]
+
+            new_farray[:] = code
+            return new_farray
+
+        # Secondary stopping condition:
+        # Reached maximum granularity level
+        if level == 0:
+            new_farray[mask] = code
+
+        else:
+            new_farray[mask] = analyze_recursive(
+                new_farray[mask],
+                mmfarray,
+                jpdict,
+                minmin,
+                minus0half,
+                plus0half,
+                level,
+                code,
+            )
+
+    if plus0half < fmax:
+        plus1half = fmean + f1half
+        # if discrete:
+        #     plus1half = math.ceil(plus1half)
+
+        if plus1half > fmax or plus1half == plus0half:
+            plus1half = fmax
+
+        code = prevcode + Card.BIN_6
+        mask = (farray > plus0half) & (farray <= plus1half)
+
+        # Analyze branch of code C6
+        if mask.any():
+            mmfarray = farray[mask]
+
+            jpdict[code] = {
+                Card.KEY_P_BIN_MIN: plus0half,
+                Card.KEY_P_BIN_MAX: plus1half,
+                Card.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
+                Card.KEY_P_COUNT_R: 0,
+            }
+
+            # Secondary stopping condition:
+            # Reached maximum granularity level
+            if level == 0:
+                new_farray[mask] = code
+
+            else:
+                new_farray[mask] = analyze_recursive(
+                    new_farray[mask],
+                    mmfarray,
+                    jpdict,
+                    minmin,
+                    plus0half,
+                    plus1half,
+                    level,
+                    code,
+                )
+
+        if plus1half < fmax:
+            plus2half = fmean + f2half
+            # if discrete:
+            #     plus2half = math.ceil(plus2half)
+
+            if plus2half > fmax or plus2half == plus1half:
+                plus2half = fmax
+
+            code = prevcode + Card.BIN_7
+            mask = (farray > plus1half) & (farray <= plus2half)
+
+            # Analyze branch of code C7
+            if mask.any():
+                mmfarray = farray[mask]
+
+                jpdict[code] = {
+                    Card.KEY_P_BIN_MIN: plus1half,
+                    Card.KEY_P_BIN_MAX: plus2half,
+                    Card.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
+                    Card.KEY_P_COUNT_R: 0,
+                }
+
+                # Secondary stopping condition:
+                # Reached maximum granularity level
+                if level == 0:
+                    new_farray[mask] = code
+
+                else:
+                    new_farray[mask] = analyze_recursive(
+                        new_farray[mask],
+                        mmfarray,
+                        jpdict,
+                        minmin,
+                        plus1half,
+                        plus2half,
+                        level,
+                        code,
+                    )
+
+            if plus2half < fmax:
+                plus3half = fmean + f3half
+                # if discrete:
+                #     plus3half = math.ceil(plus3half)
+
+                if plus3half > fmax or plus3half == plus2half:
+                    plus3half = fmax
+
+                code = prevcode + Card.BIN_8
+                mask = (farray > plus2half) & (farray <= plus3half)
+
+                # Analyze branch of code C8
+                if mask.any():
+                    mmfarray = farray[mask]
+
+                    jpdict[code] = {
+                        Card.KEY_P_BIN_MIN: plus2half,
+                        Card.KEY_P_BIN_MAX: plus3half,
+                        Card.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
+                        Card.KEY_P_COUNT_R: 0,
+                    }
+
+                    # Secondary stopping condition:
+                    # Reached maximum granularity level
+                    if level == 0:
+                        new_farray[mask] = code
+
+                    else:
+                        new_farray[mask] = analyze_recursive(
+                            new_farray[mask],
+                            mmfarray,
+                            jpdict,
+                            minmin,
+                            plus2half,
+                            plus3half,
+                            level,
+                            code,
+                        )
+
+                if plus3half < fmax:
+
+                    code = prevcode + Card.BIN_9
+                    mask = (farray > plus3half) & (farray <= fmax)
+
+                    # Analyze branch of code C9
+                    if mask.any():
+                        mmfarray = farray[mask]
+
+                        jpdict[code] = {
+                            Card.KEY_P_BIN_MIN: plus3half,
+                            Card.KEY_P_BIN_MAX: fmax,
+                            Card.KEY_P_COUNT_X: np.count_nonzero(mask).item(),
+                            Card.KEY_P_COUNT_R: 0,
+                        }
+
+                        # Secondary stopping condition:
+                        # Reached maximum granularity level
+                        if level == 0:
+                            new_farray[mask] = code
+
+                        else:
+                            new_farray[mask] = analyze_recursive(
+                                new_farray[mask],
+                                mmfarray,
+                                jpdict,
+                                minmin,
+                                plus3half,
+                                fmax,
+                                level,
+                                code,
+                            )
+
+    return new_farray
+
+
+# ------------------------------
