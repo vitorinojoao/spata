@@ -99,7 +99,7 @@ class Card:
         verbose=False,
         seed=False,
         n_jobs=False,
-        keep_base=False,
+        keep_base=True,
     ):
         self.timestamp = int(time.time())
         self.info = {}
@@ -156,7 +156,10 @@ class Card:
 
         # ------------------------------
 
-        if isinstance(seed, bool):
+        if seed is None:
+            self.seed = None
+
+        elif isinstance(seed, bool):
             if seed:
                 self.seed = np.random.default_rng()
             else:
@@ -955,19 +958,19 @@ class Card:
     #     self,
     #     regions,
     #     features=None,
-    #     distance_function=None,
+    #     distance_fn=None,
     #     return_closest=False,
     # ):
     #     return_closest = bool(return_closest)
 
-    #     if distance_function is not None:
+    #     if distance_fn is not None:
     #         try:
-    #             distance_function = np.vectorize(
-    #                 distance_function, signature="(n),(n)->()"
+    #             distance_fn = np.vectorize(
+    #                 distance_fn, signature="(n),(n)->()"
     #             )
     #         except Exception as e:
     #             raise ValueError(
-    #                 "The 'distance_function' argument must be None, or a custom function"
+    #                 "The 'distance_fn' argument must be None, or a custom function"
     #                 + " that receives two 1D array-likes in the (n_features,) shape,"
     #                 + " and returns a scalar value for their distance"
     #             ) from e
@@ -995,10 +998,10 @@ class Card:
     #                 neighbours = np.array(neighbours)
     #                 r = np.array(r)
 
-    #                 if distance_function is None:
+    #                 if distance_fn is None:
     #                     nb_distances = np.sum((neighbours - r) ** 2, axis=1)
     #                 else:
-    #                     nb_distances = distance_function(neighbours, r)
+    #                     nb_distances = distance_fn(neighbours, r)
     #             else:
     #                 nb_distances = [max_distance]
 

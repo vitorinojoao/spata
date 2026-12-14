@@ -19,62 +19,54 @@ class ModelCard(Card):
     # ------------------------------
 
     KEY_I_COUNT_C = "n_classes"
-    KEY_I_COUNT_X_GEN = "n_instances_generated"
-
-    KEY_F_TIF_SCORE_MIN = "score_min"
-    KEY_F_TIF_SCORE_MAX = "score_max"
-    KEY_F_TIF_SCORE_MEAN = "score_mean"
-    KEY_F_TIF_SCORE_STD = "score_std"
-    KEY_F_TIF_T_MIN = "truth_min"
-    KEY_F_TIF_T_MAX = "truth_max"
-    KEY_F_TIF_T_MEAN = "truth_mean"
-    KEY_F_TIF_T_STD = "truth_std"
-    KEY_F_TIF_I_MIN = "indeterminacy_min"
-    KEY_F_TIF_I_MAX = "indeterminacy_max"
-    KEY_F_TIF_I_MEAN = "indeterminacy_mean"
-    KEY_F_TIF_I_STD = "indeterminacy_std"
-    KEY_F_TIF_F_MIN = "falsity_min"
-    KEY_F_TIF_F_MAX = "falsity_max"
-    KEY_F_TIF_F_MEAN = "falsity_mean"
-    KEY_F_TIF_F_STD = "falsity_std"
-
-    KEY_P_COUNT_X_GEN = "n_instances_generated"
-
-    KEY_R_COUNT_X_GEN = "n_instances_generated"
+    KEY_I_COUNT_X_GEN = "n_gen_instances"
 
     KEY_C_INIT = "init"
     KEY_C_NAME = "name"
     KEY_C_COUNT_R = "n_regions"
-    KEY_C_COUNT_X = "n_instances"
     KEY_C_MIN_R = "region_min"
     KEY_C_MAX_R = "region_max"
-    KEY_C_COUNT_X_GEN = "n_instances_generated"
-    KEY_C_TIF_SCORE_MIN = "score_min"
-    KEY_C_TIF_SCORE_MAX = "score_max"
-    KEY_C_TIF_SCORE_MEAN = "score_mean"
-    KEY_C_TIF_SCORE_STD = "score_std"
-    KEY_C_TIF_T_MIN = "truth_min"
-    KEY_C_TIF_T_MAX = "truth_max"
-    KEY_C_TIF_T_MEAN = "truth_mean"
-    KEY_C_TIF_T_STD = "truth_std"
-    KEY_C_TIF_I_MIN = "indeterminacy_min"
-    KEY_C_TIF_I_MAX = "indeterminacy_max"
-    KEY_C_TIF_I_MEAN = "indeterminacy_mean"
-    KEY_C_TIF_I_STD = "indeterminacy_std"
-    KEY_C_TIF_F_MIN = "falsity_min"
-    KEY_C_TIF_F_MAX = "falsity_max"
-    KEY_C_TIF_F_MEAN = "falsity_mean"
-    KEY_C_TIF_F_STD = "falsity_std"
+    KEY_C_COUNT_X = "n_instances"
+
+    KEY_C_COUNT_X_GEN = "n_gen_instances"
+
+    KEY_F_CF = "class_features"
+
+    KEY_P_COUNT_X_GEN = "n_gen_instances"
 
     KEY_P_CP = "class_projections"
-    KEY_CP_TIF_SCORE = "score"
-    KEY_CP_TIF_T = "truth"
-    KEY_CP_TIF_I = "indeterminacy"
-    KEY_CP_TIF_F = "falsity"
+    KEY_CP_N_SCORE = "score"
+    KEY_CP_N_T = "truth"
+    KEY_CP_N_I = "indeterminacy"
+    KEY_CP_N_F = "falsity"
+
+    KEY_R_COUNT_X_GEN = "n_gen_instances"
 
     KEY_R_CR = "class_regions"
     KEY_CR_COUNT_X = "n_instances"
-    KEY_CR_COUNT_X_GEN = "n_instances_generated"
+
+    KEY_CR_COUNT_X_GEN = "n_gen_instances"
+
+    KEY_N_SCORE_ABS_MEAN = "score_abs_mean"
+    KEY_N_SCORE_ABS_STD = "score_abs_std"
+    KEY_N_SCORE_ABS_MIN = "score_abs_min"
+    KEY_N_SCORE_ABS_MAX = "score_abs_max"
+    KEY_N_SCORE_SIG_MEAN = "score_sig_mean"
+    KEY_N_SCORE_SIG_STD = "score_sig_std"
+    KEY_N_SCORE_SIG_MIN = "score_sig_min"
+    KEY_N_SCORE_SIG_MAX = "score_sig_max"
+    KEY_N_T_MEAN = "truth_mean"
+    KEY_N_T_STD = "truth_std"
+    KEY_N_T_MIN = "truth_min"
+    KEY_N_T_MAX = "truth_max"
+    KEY_N_I_MEAN = "indeterminacy_mean"
+    KEY_N_I_STD = "indeterminacy_std"
+    KEY_N_I_MIN = "indeterminacy_min"
+    KEY_N_I_MAX = "indeterminacy_max"
+    KEY_N_F_MEAN = "falsity_mean"
+    KEY_N_F_STD = "falsity_std"
+    KEY_N_F_MIN = "falsity_min"
+    KEY_N_F_MAX = "falsity_max"
 
     # ------------------------------
 
@@ -88,15 +80,41 @@ class ModelCard(Card):
 
     # ------------------------------
 
+    SELECT_CRITERIA = {
+        KEY_N_SCORE_ABS_MEAN: KEY_CP_N_SCORE,
+        KEY_N_SCORE_ABS_STD: KEY_CP_N_SCORE,
+        KEY_N_SCORE_ABS_MIN: KEY_CP_N_SCORE,
+        KEY_N_SCORE_ABS_MAX: KEY_CP_N_SCORE,
+        KEY_N_SCORE_SIG_MEAN: KEY_CP_N_SCORE,
+        KEY_N_SCORE_SIG_STD: KEY_CP_N_SCORE,
+        KEY_N_SCORE_SIG_MIN: KEY_CP_N_SCORE,
+        KEY_N_SCORE_SIG_MAX: KEY_CP_N_SCORE,
+        KEY_N_T_MEAN: KEY_CP_N_T,
+        KEY_N_T_STD: KEY_CP_N_T,
+        KEY_N_T_MIN: KEY_CP_N_T,
+        KEY_N_T_MAX: KEY_CP_N_T,
+        KEY_N_I_MEAN: KEY_CP_N_I,
+        KEY_N_I_STD: KEY_CP_N_I,
+        KEY_N_I_MIN: KEY_CP_N_I,
+        KEY_N_I_MAX: KEY_CP_N_I,
+        KEY_N_F_MEAN: KEY_CP_N_F,
+        KEY_N_F_STD: KEY_CP_N_F,
+        KEY_N_F_MIN: KEY_CP_N_F,
+        KEY_N_F_MAX: KEY_CP_N_F,
+    }
+
+    # ------------------------------
+
     def __init__(
         self,
         X,
-        model=None,
+        model_fn=None,
+        model_gen_quantity=None,
         cnames=None,
-        classification=None,
-        quantity=None,
+        classification=True,
         **kwargs,
     ):
+
         if cnames is not None:
             try:
                 cnames = [str(item) for item in cnames]
@@ -105,30 +123,28 @@ class ModelCard(Card):
                     "The 'cnames' argument must be an array-like of feature names"
                 ) from e
 
-        if classification is None:
-            is_classification = True
+        try:
+            classification = bool(classification)
+        except Exception as e:
+            raise TypeError("The 'classification' argument must be a boolean") from e
+
+        # ------------------------------
+
+        if model_gen_quantity is None:
+            model_gen_quantity = self.CONFIG_Y_QUANTITY_DEFAULT
 
         else:
             try:
-                is_classification = bool(classification)
+                model_gen_quantity = int(model_gen_quantity)
             except Exception as e:
                 raise TypeError(
-                    "The 'classification' argument must be a boolean"
+                    "The 'model_gen_quantity' argument must be an integer value"
                 ) from e
 
-        if quantity is None:
-            quantity = self.CONFIG_Y_QUANTITY_DEFAULT
-
-        else:
-            try:
-                quantity = int(quantity)
-            except Exception as e:
-                raise TypeError(
-                    "The 'quantity' argument must be an integer value"
-                ) from e
-
-            if quantity < 1:
-                raise ValueError("The 'quantity' argument must be 1 or higher")
+            if model_gen_quantity < 1:
+                raise ValueError(
+                    "The 'model_gen_quantity' argument must be 1 or higher"
+                )
 
         # ------------------------------
 
@@ -141,14 +157,15 @@ class ModelCard(Card):
         if isinstance(X, ModelCard):
             self.__init_from_dict(
                 X.info,
-                X.features,
                 X.classes,
+                X.features,
+                X.class_features,
                 X.projections,
                 X.class_projections,
                 X.regions,
                 X.class_regions,
                 cnames,
-                True,
+                dict_is_standalone=True,
             )
 
         elif isinstance(X, dict) and "type" in X and X["type"] == "spata":
@@ -162,14 +179,15 @@ class ModelCard(Card):
 
                 self.__init_from_dict(
                     self.base["info"],
-                    self.base["features"],
                     X_classes,
+                    self.base["features"],
+                    self.base["features"],
                     self.base["projections"],
                     self.base["projections"],
                     self.base["regions"],
                     self.base["regions"],
                     cnames,
-                    False,
+                    dict_is_standalone=False,
                 )
             else:
                 raise TypeError(
@@ -179,7 +197,11 @@ class ModelCard(Card):
                 )
         else:
             self.__init_from_input(
-                self.base, model, cnames, is_classification, quantity
+                self.base,
+                model_fn,
+                model_gen_quantity,
+                cnames,
+                y_is_classification=classification,
             )
 
         # Ensure that 'self.base' is always removed in final ModelCard
@@ -212,9 +234,23 @@ class ModelCard(Card):
 
             obj = sha3_256()
             obj.update(
-                json.dumps(self.class_projections, sort_keys=True).encode("utf-8")
+                json.dumps(
+                    self.class_features,
+                    sort_keys=True,
+                ).encode("utf-8")
             )
-            obj.update(json.dumps(str_class_regions, sort_keys=True).encode("utf-8"))
+            obj.update(
+                json.dumps(
+                    self.class_projections,
+                    sort_keys=True,
+                ).encode("utf-8")
+            )
+            obj.update(
+                json.dumps(
+                    str_class_regions,
+                    sort_keys=True,
+                ).encode("utf-8")
+            )
 
             self.__subhexdigest = obj.hexdigest()
 
@@ -231,32 +267,6 @@ class ModelCard(Card):
         res["info"][self.KEY_I_COUNT_C] = self.info[self.KEY_I_COUNT_C]
         res["info"][self.KEY_I_COUNT_X_GEN] = self.info[self.KEY_I_COUNT_X_GEN]
 
-        for j, jdict in self.features.items():
-            res["features"][j][self.KEY_F_TIF_SCORE_MIN] = jdict[
-                self.KEY_F_TIF_SCORE_MIN
-            ]
-            res["features"][j][self.KEY_F_TIF_SCORE_MAX] = jdict[
-                self.KEY_F_TIF_SCORE_MAX
-            ]
-            res["features"][j][self.KEY_F_TIF_SCORE_MEAN] = jdict[
-                self.KEY_F_TIF_SCORE_MEAN
-            ]
-            res["features"][j][self.KEY_F_TIF_SCORE_STD] = jdict[
-                self.KEY_F_TIF_SCORE_STD
-            ]
-            res["features"][j][self.KEY_F_TIF_T_MIN] = jdict[self.KEY_F_TIF_T_MIN]
-            res["features"][j][self.KEY_F_TIF_T_MAX] = jdict[self.KEY_F_TIF_T_MAX]
-            res["features"][j][self.KEY_F_TIF_T_MEAN] = jdict[self.KEY_F_TIF_T_MEAN]
-            res["features"][j][self.KEY_F_TIF_T_STD] = jdict[self.KEY_F_TIF_T_STD]
-            res["features"][j][self.KEY_F_TIF_I_MIN] = jdict[self.KEY_F_TIF_I_MIN]
-            res["features"][j][self.KEY_F_TIF_I_MAX] = jdict[self.KEY_F_TIF_I_MAX]
-            res["features"][j][self.KEY_F_TIF_I_MEAN] = jdict[self.KEY_F_TIF_I_MEAN]
-            res["features"][j][self.KEY_F_TIF_I_STD] = jdict[self.KEY_F_TIF_I_STD]
-            res["features"][j][self.KEY_F_TIF_F_MIN] = jdict[self.KEY_F_TIF_F_MIN]
-            res["features"][j][self.KEY_F_TIF_F_MAX] = jdict[self.KEY_F_TIF_F_MAX]
-            res["features"][j][self.KEY_F_TIF_F_MEAN] = jdict[self.KEY_F_TIF_F_MEAN]
-            res["features"][j][self.KEY_F_TIF_F_STD] = jdict[self.KEY_F_TIF_F_STD]
-
         res["classes"] = {
             k: {
                 self.KEY_C_INIT: kdict[self.KEY_C_INIT],
@@ -266,25 +276,110 @@ class ModelCard(Card):
                 self.KEY_C_MAX_R: str(kdict[self.KEY_C_MAX_R]),
                 self.KEY_C_COUNT_X: kdict[self.KEY_C_COUNT_X],
                 self.KEY_C_COUNT_X_GEN: kdict[self.KEY_C_COUNT_X_GEN],
-                self.KEY_C_TIF_SCORE_MIN: kdict[self.KEY_C_TIF_SCORE_MIN],
-                self.KEY_C_TIF_SCORE_MAX: kdict[self.KEY_C_TIF_SCORE_MAX],
-                self.KEY_C_TIF_SCORE_MEAN: kdict[self.KEY_C_TIF_SCORE_MEAN],
-                self.KEY_C_TIF_SCORE_STD: kdict[self.KEY_C_TIF_SCORE_STD],
-                self.KEY_C_TIF_T_MIN: kdict[self.KEY_C_TIF_T_MIN],
-                self.KEY_C_TIF_T_MAX: kdict[self.KEY_C_TIF_T_MAX],
-                self.KEY_C_TIF_T_MEAN: kdict[self.KEY_C_TIF_T_MEAN],
-                self.KEY_C_TIF_T_STD: kdict[self.KEY_C_TIF_T_STD],
-                self.KEY_C_TIF_I_MIN: kdict[self.KEY_C_TIF_I_MIN],
-                self.KEY_C_TIF_I_MAX: kdict[self.KEY_C_TIF_I_MAX],
-                self.KEY_C_TIF_I_MEAN: kdict[self.KEY_C_TIF_I_MEAN],
-                self.KEY_C_TIF_I_STD: kdict[self.KEY_C_TIF_I_STD],
-                self.KEY_C_TIF_F_MIN: kdict[self.KEY_C_TIF_F_MIN],
-                self.KEY_C_TIF_F_MAX: kdict[self.KEY_C_TIF_F_MAX],
-                self.KEY_C_TIF_F_MEAN: kdict[self.KEY_C_TIF_F_MEAN],
-                self.KEY_C_TIF_F_STD: kdict[self.KEY_C_TIF_F_STD],
+                self.KEY_N_SCORE_ABS_MEAN: kdict[self.KEY_N_SCORE_ABS_MEAN],
+                self.KEY_N_SCORE_ABS_STD: kdict[self.KEY_N_SCORE_ABS_STD],
+                self.KEY_N_SCORE_ABS_MIN: kdict[self.KEY_N_SCORE_ABS_MIN],
+                self.KEY_N_SCORE_ABS_MAX: kdict[self.KEY_N_SCORE_ABS_MAX],
+                self.KEY_N_SCORE_SIG_MEAN: kdict[self.KEY_N_SCORE_SIG_MEAN],
+                self.KEY_N_SCORE_SIG_STD: kdict[self.KEY_N_SCORE_SIG_STD],
+                self.KEY_N_SCORE_SIG_MIN: kdict[self.KEY_N_SCORE_SIG_MIN],
+                self.KEY_N_SCORE_SIG_MAX: kdict[self.KEY_N_SCORE_SIG_MAX],
+                self.KEY_N_T_MEAN: kdict[self.KEY_N_T_MEAN],
+                self.KEY_N_T_STD: kdict[self.KEY_N_T_STD],
+                self.KEY_N_T_MIN: kdict[self.KEY_N_T_MIN],
+                self.KEY_N_T_MAX: kdict[self.KEY_N_T_MAX],
+                self.KEY_N_I_MEAN: kdict[self.KEY_N_I_MEAN],
+                self.KEY_N_I_STD: kdict[self.KEY_N_I_STD],
+                self.KEY_N_I_MIN: kdict[self.KEY_N_I_MIN],
+                self.KEY_N_I_MAX: kdict[self.KEY_N_I_MAX],
+                self.KEY_N_F_MEAN: kdict[self.KEY_N_F_MEAN],
+                self.KEY_N_F_STD: kdict[self.KEY_N_F_STD],
+                self.KEY_N_F_MIN: kdict[self.KEY_N_F_MIN],
+                self.KEY_N_F_MAX: kdict[self.KEY_N_F_MAX],
             }
             for k, kdict in self.classes.items()
         }
+
+        for j, jdict in self.features.items():
+            res["features"][j][self.KEY_N_SCORE_ABS_MEAN] = jdict[
+                self.KEY_N_SCORE_ABS_MEAN
+            ]
+            res["features"][j][self.KEY_N_SCORE_ABS_STD] = jdict[
+                self.KEY_N_SCORE_ABS_STD
+            ]
+            res["features"][j][self.KEY_N_SCORE_ABS_MIN] = jdict[
+                self.KEY_N_SCORE_ABS_MIN
+            ]
+            res["features"][j][self.KEY_N_SCORE_ABS_MAX] = jdict[
+                self.KEY_N_SCORE_ABS_MAX
+            ]
+            res["features"][j][self.KEY_N_SCORE_SIG_MEAN] = jdict[
+                self.KEY_N_SCORE_SIG_MEAN
+            ]
+            res["features"][j][self.KEY_N_SCORE_SIG_STD] = jdict[
+                self.KEY_N_SCORE_SIG_STD
+            ]
+            res["features"][j][self.KEY_N_SCORE_SIG_MIN] = jdict[
+                self.KEY_N_SCORE_SIG_MIN
+            ]
+            res["features"][j][self.KEY_N_SCORE_SIG_MAX] = jdict[
+                self.KEY_N_SCORE_SIG_MAX
+            ]
+            res["features"][j][self.KEY_N_T_MEAN] = jdict[self.KEY_N_T_MEAN]
+            res["features"][j][self.KEY_N_T_STD] = jdict[self.KEY_N_T_STD]
+            res["features"][j][self.KEY_N_T_MIN] = jdict[self.KEY_N_T_MIN]
+            res["features"][j][self.KEY_N_T_MAX] = jdict[self.KEY_N_T_MAX]
+            res["features"][j][self.KEY_N_I_MEAN] = jdict[self.KEY_N_I_MEAN]
+            res["features"][j][self.KEY_N_I_STD] = jdict[self.KEY_N_I_STD]
+            res["features"][j][self.KEY_N_I_MIN] = jdict[self.KEY_N_I_MIN]
+            res["features"][j][self.KEY_N_I_MAX] = jdict[self.KEY_N_I_MAX]
+            res["features"][j][self.KEY_N_F_MEAN] = jdict[self.KEY_N_F_MEAN]
+            res["features"][j][self.KEY_N_F_STD] = jdict[self.KEY_N_F_STD]
+            res["features"][j][self.KEY_N_F_MIN] = jdict[self.KEY_N_F_MIN]
+            res["features"][j][self.KEY_N_F_MAX] = jdict[self.KEY_N_F_MAX]
+
+            res["features"][j][self.KEY_F_CF] = {
+                k: {
+                    self.KEY_N_SCORE_ABS_MEAN: self.class_features[k][j][
+                        self.KEY_N_SCORE_ABS_MEAN
+                    ],
+                    self.KEY_N_SCORE_ABS_STD: self.class_features[k][j][
+                        self.KEY_N_SCORE_ABS_STD
+                    ],
+                    self.KEY_N_SCORE_ABS_MIN: self.class_features[k][j][
+                        self.KEY_N_SCORE_ABS_MIN
+                    ],
+                    self.KEY_N_SCORE_ABS_MAX: self.class_features[k][j][
+                        self.KEY_N_SCORE_ABS_MAX
+                    ],
+                    self.KEY_N_SCORE_SIG_MEAN: self.class_features[k][j][
+                        self.KEY_N_SCORE_SIG_MEAN
+                    ],
+                    self.KEY_N_SCORE_SIG_STD: self.class_features[k][j][
+                        self.KEY_N_SCORE_SIG_STD
+                    ],
+                    self.KEY_N_SCORE_SIG_MIN: self.class_features[k][j][
+                        self.KEY_N_SCORE_SIG_MIN
+                    ],
+                    self.KEY_N_SCORE_SIG_MAX: self.class_features[k][j][
+                        self.KEY_N_SCORE_SIG_MAX
+                    ],
+                    self.KEY_N_T_MEAN: self.class_features[k][j][self.KEY_N_T_MEAN],
+                    self.KEY_N_T_STD: self.class_features[k][j][self.KEY_N_T_STD],
+                    self.KEY_N_T_MIN: self.class_features[k][j][self.KEY_N_T_MIN],
+                    self.KEY_N_T_MAX: self.class_features[k][j][self.KEY_N_T_MAX],
+                    self.KEY_N_I_MEAN: self.class_features[k][j][self.KEY_N_I_MEAN],
+                    self.KEY_N_I_STD: self.class_features[k][j][self.KEY_N_I_STD],
+                    self.KEY_N_I_MIN: self.class_features[k][j][self.KEY_N_I_MIN],
+                    self.KEY_N_I_MAX: self.class_features[k][j][self.KEY_N_I_MAX],
+                    self.KEY_N_F_MEAN: self.class_features[k][j][self.KEY_N_F_MEAN],
+                    self.KEY_N_F_STD: self.class_features[k][j][self.KEY_N_F_STD],
+                    self.KEY_N_F_MIN: self.class_features[k][j][self.KEY_N_F_MIN],
+                    self.KEY_N_F_MAX: self.class_features[k][j][self.KEY_N_F_MAX],
+                }
+                for k in self.class_features
+                if j in self.class_features[k]
+            }
 
         for j, jpdict in self.projections.items():
             for p, pdict in jpdict.items():
@@ -295,17 +390,17 @@ class ModelCard(Card):
 
                 res["projections"][j][p][self.KEY_P_CP] = {
                     k: {
-                        self.KEY_CP_TIF_SCORE: self.class_projections[k][j][p][
-                            self.KEY_CP_TIF_SCORE
+                        self.KEY_CP_N_SCORE: self.class_projections[k][j][p][
+                            self.KEY_CP_N_SCORE
                         ],
-                        self.KEY_CP_TIF_T: self.class_projections[k][j][p][
-                            self.KEY_CP_TIF_T
+                        self.KEY_CP_N_T: self.class_projections[k][j][p][
+                            self.KEY_CP_N_T
                         ],
-                        self.KEY_CP_TIF_I: self.class_projections[k][j][p][
-                            self.KEY_CP_TIF_I
+                        self.KEY_CP_N_I: self.class_projections[k][j][p][
+                            self.KEY_CP_N_I
                         ],
-                        self.KEY_CP_TIF_F: self.class_projections[k][j][p][
-                            self.KEY_CP_TIF_F
+                        self.KEY_CP_N_F: self.class_projections[k][j][p][
+                            self.KEY_CP_N_F
                         ],
                     }
                     for k in self.class_projections
@@ -550,7 +645,7 @@ class ModelCard(Card):
         # Use given regions, checking given y
         if y is not None:
             try:
-                y = np.array(y, copy=None, ndmin=1)
+                y = np.array(y, dtype=int, copy=None, ndmin=1)
             except Exception as e:
                 raise TypeError(
                     "The 'y' argument must be a 1D array-like in the (n_regions, ) shape"
@@ -812,6 +907,141 @@ class ModelCard(Card):
 
     # ------------------------------
 
+    def select_features(
+        self,
+        quantity=0.1,
+        select_criteria="score_abs_mean",
+        select_highest=True,
+        return_by_class=False,
+        return_by_projection=False,
+    ):
+        return_by_class = bool(return_by_class)
+        return_by_projection = bool(return_by_projection)
+        select_highest = bool(select_highest)
+
+        if isinstance(quantity, int):
+            quantity_is_float = False
+        else:
+            quantity_is_float = True
+            try:
+                quantity = float(quantity)
+            except Exception as e:
+                raise TypeError(
+                    "The 'quantity' argument must be either"
+                    + " a float in the ]0, 1] interval, or an integer >= 1 and <= n_features"
+                ) from e
+
+        if quantity_is_float:
+            if quantity <= 0.0 or quantity > 1.0:
+                raise ValueError(
+                    "The 'quantity' argument must be in the ]0, 1] interval"
+                    + " when provided as a float"
+                )
+        else:
+            if quantity < 1 or quantity > len(self.features):
+                raise ValueError(
+                    "The 'quantity' argument must be >= 1 and <= n_features"
+                    + " when provided as an integer"
+                )
+
+        # ------------------------------
+
+        if select_criteria in self.SELECT_CRITERIA:
+            select_crit_p = self.SELECT_CRITERIA[select_criteria]
+        else:
+            raise ValueError(
+                "The 'select_criteria' argument must match one of the fields"
+                + " provided by this Card (e.g. 'score_abs_mean', 'indeterminacy_min',...)"
+            )
+
+        # ------------------------------
+
+        resj = np.array(
+            [(j, jdict[select_criteria]) for j, jdict in self.features.items()]
+        )
+
+        if quantity_is_float:
+            quantj = min(
+                resj.shape[0],
+                max(1, int(round(quantity * resj.shape[0]))),
+            )
+        else:
+            quantj = quantity
+
+        if select_highest:
+            idx = np.argpartition(resj[:, -1], -quantj)[-quantj:]
+            resj = resj[idx][resj[idx, -1].argsort()[::-1]]
+        else:
+            idx = np.argpartition(resj[:, -1], quantj - 1)[:quantj]
+            resj = resj[idx][resj[idx, -1].argsort()]
+
+        # ------------------------------
+
+        if return_by_class:
+            resjk = np.array(
+                [
+                    (j, k, kjtifdict[select_criteria])
+                    for k, kdict in self.class_features.items()
+                    for j, kjtifdict in kdict.items()
+                ]
+            )
+
+            if quantity_is_float:
+                quantjk = min(
+                    resjk.shape[0],
+                    max(1, int(round(quantity * resjk.shape[0]))),
+                )
+            else:
+                quantjk = quantity
+
+            if select_highest:
+                idx = np.argpartition(resjk[:, -1], -quantjk)[-quantjk:]
+                resjk = resjk[idx][resjk[idx, -1].argsort()[::-1]]
+            else:
+                idx = np.argpartition(resjk[:, -1], quantjk - 1)[:quantjk]
+                resjk = resjk[idx][resjk[idx, -1].argsort()]
+
+        # ------------------------------
+
+        if return_by_projection:
+            resjkp = np.array(
+                [
+                    (j, k, p, pdict[select_crit_p])
+                    for k, kjpdict in self.class_projections.items()
+                    for j, jpdict in kjpdict.items()
+                    for p, pdict in jpdict.items()
+                    if len(str(p)) == self.info[self.KEY_I_GRANULARITY]
+                ]
+            )
+
+            if quantity_is_float:
+                quantjkp = min(
+                    resjkp.shape[0],
+                    max(1, int(round(quantity * resjkp.shape[0]))),
+                )
+            else:
+                quantjkp = quantity
+
+            if select_highest:
+                idx = np.argpartition(resjkp[:, -1], -quantjkp)[-quantjkp:]
+                resjkp = resjkp[idx][resjkp[idx, -1].argsort()[::-1]]
+            else:
+                idx = np.argpartition(resjkp[:, -1], quantjkp - 1)[:quantjkp]
+                resjkp = resjkp[idx][resjkp[idx, -1].argsort()]
+
+        # ------------------------------
+
+        if return_by_class and return_by_projection:
+            return resj, resjk, resjkp
+        elif return_by_class:
+            return resj, resjk
+        elif return_by_projection:
+            return resj, resjkp
+
+        return resj
+
+    # ------------------------------
+
     def predict(self, X, return_list=False):
         try:
             return_list = bool(return_list)
@@ -848,14 +1078,15 @@ class ModelCard(Card):
     def __init_from_dict(
         self,
         X_info,
-        X_features,
         X_classes,
+        X_features,
+        X_class_features,
         X_projections,
         X_class_projections,
         X_regions,
         X_class_regions,
         cnames,
-        is_standalone,
+        dict_is_standalone,
     ):
 
         if cnames is None:
@@ -901,63 +1132,155 @@ class ModelCard(Card):
         if self._downscaling == 1:
             # Without downscaling
 
-            if is_standalone:
-                # Without downscaling, using a standalone 'class_projections' dict
+            self.class_features = {
+                k: {j: {} for j in self.features} for k in self.classes
+            }
+
+            if dict_is_standalone:
+                # Without downscaling, using standalone 'class_features' and 'class_projections' dicts
 
                 for k, kdict in self.classes.items():
 
-                    kdict[self.KEY_C_TIF_T_MIN] = X_classes[k][self.KEY_C_TIF_T_MIN]
-                    kdict[self.KEY_C_TIF_T_MAX] = X_classes[k][self.KEY_C_TIF_T_MAX]
-                    kdict[self.KEY_C_TIF_T_MEAN] = X_classes[k][self.KEY_C_TIF_T_MEAN]
-                    kdict[self.KEY_C_TIF_T_STD] = X_classes[k][self.KEY_C_TIF_T_STD]
-                    kdict[self.KEY_C_TIF_I_MIN] = X_classes[k][self.KEY_C_TIF_I_MIN]
-                    kdict[self.KEY_C_TIF_I_MAX] = X_classes[k][self.KEY_C_TIF_I_MAX]
-                    kdict[self.KEY_C_TIF_I_MEAN] = X_classes[k][self.KEY_C_TIF_I_MEAN]
-                    kdict[self.KEY_C_TIF_I_STD] = X_classes[k][self.KEY_C_TIF_I_STD]
-                    kdict[self.KEY_C_TIF_F_MIN] = X_classes[k][self.KEY_C_TIF_F_MIN]
-                    kdict[self.KEY_C_TIF_F_MAX] = X_classes[k][self.KEY_C_TIF_F_MAX]
-                    kdict[self.KEY_C_TIF_F_MEAN] = X_classes[k][self.KEY_C_TIF_F_MEAN]
-                    kdict[self.KEY_C_TIF_F_STD] = X_classes[k][self.KEY_C_TIF_F_STD]
+                    kdict[self.KEY_N_T_MIN] = X_classes[k][self.KEY_N_T_MIN]
+                    kdict[self.KEY_N_T_MAX] = X_classes[k][self.KEY_N_T_MAX]
+                    kdict[self.KEY_N_T_MEAN] = X_classes[k][self.KEY_N_T_MEAN]
+                    kdict[self.KEY_N_T_STD] = X_classes[k][self.KEY_N_T_STD]
+                    kdict[self.KEY_N_I_MIN] = X_classes[k][self.KEY_N_I_MIN]
+                    kdict[self.KEY_N_I_MAX] = X_classes[k][self.KEY_N_I_MAX]
+                    kdict[self.KEY_N_I_MEAN] = X_classes[k][self.KEY_N_I_MEAN]
+                    kdict[self.KEY_N_I_STD] = X_classes[k][self.KEY_N_I_STD]
+                    kdict[self.KEY_N_F_MIN] = X_classes[k][self.KEY_N_F_MIN]
+                    kdict[self.KEY_N_F_MAX] = X_classes[k][self.KEY_N_F_MAX]
+                    kdict[self.KEY_N_F_MEAN] = X_classes[k][self.KEY_N_F_MEAN]
+                    kdict[self.KEY_N_F_STD] = X_classes[k][self.KEY_N_F_STD]
 
-                    kdict[self.KEY_C_TIF_SCORE_MIN] = X_classes[k][
-                        self.KEY_C_TIF_SCORE_MIN
+                    kdict[self.KEY_N_SCORE_SIG_MIN] = X_classes[k][
+                        self.KEY_N_SCORE_SIG_MIN
                     ]
-                    kdict[self.KEY_C_TIF_SCORE_MAX] = X_classes[k][
-                        self.KEY_C_TIF_SCORE_MAX
+                    kdict[self.KEY_N_SCORE_SIG_MAX] = X_classes[k][
+                        self.KEY_N_SCORE_SIG_MAX
                     ]
-                    kdict[self.KEY_C_TIF_SCORE_MEAN] = X_classes[k][
-                        self.KEY_C_TIF_SCORE_MEAN
+                    kdict[self.KEY_N_SCORE_SIG_MEAN] = X_classes[k][
+                        self.KEY_N_SCORE_SIG_MEAN
                     ]
-                    kdict[self.KEY_C_TIF_SCORE_STD] = X_classes[k][
-                        self.KEY_C_TIF_SCORE_STD
+                    kdict[self.KEY_N_SCORE_SIG_STD] = X_classes[k][
+                        self.KEY_N_SCORE_SIG_STD
                     ]
+                    kdict[self.KEY_N_SCORE_ABS_MIN] = X_classes[k][
+                        self.KEY_N_SCORE_ABS_MIN
+                    ]
+                    kdict[self.KEY_N_SCORE_ABS_MAX] = X_classes[k][
+                        self.KEY_N_SCORE_ABS_MAX
+                    ]
+                    kdict[self.KEY_N_SCORE_ABS_MEAN] = X_classes[k][
+                        self.KEY_N_SCORE_ABS_MEAN
+                    ]
+                    kdict[self.KEY_N_SCORE_ABS_STD] = X_classes[k][
+                        self.KEY_N_SCORE_ABS_STD
+                    ]
+
+                    for j, kjtifdict in self.class_features[k].items():
+
+                        kjtifdict[self.KEY_N_T_MIN] = X_class_features[k][j][
+                            self.KEY_N_T_MIN
+                        ]
+                        kjtifdict[self.KEY_N_T_MAX] = X_class_features[k][j][
+                            self.KEY_N_T_MAX
+                        ]
+                        kjtifdict[self.KEY_N_T_MEAN] = X_class_features[k][j][
+                            self.KEY_N_T_MEAN
+                        ]
+                        kjtifdict[self.KEY_N_T_STD] = X_class_features[k][j][
+                            self.KEY_N_T_STD
+                        ]
+                        kjtifdict[self.KEY_N_I_MIN] = X_class_features[k][j][
+                            self.KEY_N_I_MIN
+                        ]
+                        kjtifdict[self.KEY_N_I_MAX] = X_class_features[k][j][
+                            self.KEY_N_I_MAX
+                        ]
+                        kjtifdict[self.KEY_N_I_MEAN] = X_class_features[k][j][
+                            self.KEY_N_I_MEAN
+                        ]
+                        kjtifdict[self.KEY_N_I_STD] = X_class_features[k][j][
+                            self.KEY_N_I_STD
+                        ]
+                        kjtifdict[self.KEY_N_F_MIN] = X_class_features[k][j][
+                            self.KEY_N_F_MIN
+                        ]
+                        kjtifdict[self.KEY_N_F_MAX] = X_class_features[k][j][
+                            self.KEY_N_F_MAX
+                        ]
+                        kjtifdict[self.KEY_N_F_MEAN] = X_class_features[k][j][
+                            self.KEY_N_F_MEAN
+                        ]
+                        kjtifdict[self.KEY_N_F_STD] = X_class_features[k][j][
+                            self.KEY_N_F_STD
+                        ]
+
+                        kjtifdict[self.KEY_N_SCORE_SIG_MIN] = X_class_features[k][j][
+                            self.KEY_N_SCORE_SIG_MIN
+                        ]
+                        kjtifdict[self.KEY_N_SCORE_SIG_MAX] = X_class_features[k][j][
+                            self.KEY_N_SCORE_SIG_MAX
+                        ]
+                        kjtifdict[self.KEY_N_SCORE_SIG_MEAN] = X_class_features[k][j][
+                            self.KEY_N_SCORE_SIG_MEAN
+                        ]
+                        kjtifdict[self.KEY_N_SCORE_SIG_STD] = X_class_features[k][j][
+                            self.KEY_N_SCORE_SIG_STD
+                        ]
+                        kjtifdict[self.KEY_N_SCORE_ABS_MIN] = X_class_features[k][j][
+                            self.KEY_N_SCORE_ABS_MIN
+                        ]
+                        kjtifdict[self.KEY_N_SCORE_ABS_MAX] = X_class_features[k][j][
+                            self.KEY_N_SCORE_ABS_MAX
+                        ]
+                        kjtifdict[self.KEY_N_SCORE_ABS_MEAN] = X_class_features[k][j][
+                            self.KEY_N_SCORE_ABS_MEAN
+                        ]
+                        kjtifdict[self.KEY_N_SCORE_ABS_STD] = X_class_features[k][j][
+                            self.KEY_N_SCORE_ABS_STD
+                        ]
 
                 for j, jdict in self.features.items():
 
-                    jdict[self.KEY_F_TIF_T_MIN] = X_features[j][self.KEY_F_TIF_T_MIN]
-                    jdict[self.KEY_F_TIF_T_MAX] = X_features[j][self.KEY_F_TIF_T_MAX]
-                    jdict[self.KEY_F_TIF_T_MEAN] = X_features[j][self.KEY_F_TIF_T_MEAN]
-                    jdict[self.KEY_F_TIF_T_STD] = X_features[j][self.KEY_F_TIF_T_STD]
-                    jdict[self.KEY_F_TIF_I_MIN] = X_features[j][self.KEY_F_TIF_I_MIN]
-                    jdict[self.KEY_F_TIF_I_MAX] = X_features[j][self.KEY_F_TIF_I_MAX]
-                    jdict[self.KEY_F_TIF_I_MEAN] = X_features[j][self.KEY_F_TIF_I_MEAN]
-                    jdict[self.KEY_F_TIF_I_STD] = X_features[j][self.KEY_F_TIF_I_STD]
-                    jdict[self.KEY_F_TIF_F_MIN] = X_features[j][self.KEY_F_TIF_F_MIN]
-                    jdict[self.KEY_F_TIF_F_MAX] = X_features[j][self.KEY_F_TIF_F_MAX]
-                    jdict[self.KEY_F_TIF_F_MEAN] = X_features[j][self.KEY_F_TIF_F_MEAN]
-                    jdict[self.KEY_F_TIF_F_STD] = X_features[j][self.KEY_F_TIF_F_STD]
+                    jdict[self.KEY_N_T_MIN] = X_features[j][self.KEY_N_T_MIN]
+                    jdict[self.KEY_N_T_MAX] = X_features[j][self.KEY_N_T_MAX]
+                    jdict[self.KEY_N_T_MEAN] = X_features[j][self.KEY_N_T_MEAN]
+                    jdict[self.KEY_N_T_STD] = X_features[j][self.KEY_N_T_STD]
+                    jdict[self.KEY_N_I_MIN] = X_features[j][self.KEY_N_I_MIN]
+                    jdict[self.KEY_N_I_MAX] = X_features[j][self.KEY_N_I_MAX]
+                    jdict[self.KEY_N_I_MEAN] = X_features[j][self.KEY_N_I_MEAN]
+                    jdict[self.KEY_N_I_STD] = X_features[j][self.KEY_N_I_STD]
+                    jdict[self.KEY_N_F_MIN] = X_features[j][self.KEY_N_F_MIN]
+                    jdict[self.KEY_N_F_MAX] = X_features[j][self.KEY_N_F_MAX]
+                    jdict[self.KEY_N_F_MEAN] = X_features[j][self.KEY_N_F_MEAN]
+                    jdict[self.KEY_N_F_STD] = X_features[j][self.KEY_N_F_STD]
 
-                    jdict[self.KEY_F_TIF_SCORE_MIN] = X_features[j][
-                        self.KEY_F_TIF_SCORE_MIN
+                    jdict[self.KEY_N_SCORE_SIG_MIN] = X_features[j][
+                        self.KEY_N_SCORE_SIG_MIN
                     ]
-                    jdict[self.KEY_F_TIF_SCORE_MAX] = X_features[j][
-                        self.KEY_F_TIF_SCORE_MAX
+                    jdict[self.KEY_N_SCORE_SIG_MAX] = X_features[j][
+                        self.KEY_N_SCORE_SIG_MAX
                     ]
-                    jdict[self.KEY_F_TIF_SCORE_MEAN] = X_features[j][
-                        self.KEY_F_TIF_SCORE_MEAN
+                    jdict[self.KEY_N_SCORE_SIG_MEAN] = X_features[j][
+                        self.KEY_N_SCORE_SIG_MEAN
                     ]
-                    jdict[self.KEY_F_TIF_SCORE_STD] = X_features[j][
-                        self.KEY_F_TIF_SCORE_STD
+                    jdict[self.KEY_N_SCORE_SIG_STD] = X_features[j][
+                        self.KEY_N_SCORE_SIG_STD
+                    ]
+                    jdict[self.KEY_N_SCORE_ABS_MIN] = X_features[j][
+                        self.KEY_N_SCORE_ABS_MIN
+                    ]
+                    jdict[self.KEY_N_SCORE_ABS_MAX] = X_features[j][
+                        self.KEY_N_SCORE_ABS_MAX
+                    ]
+                    jdict[self.KEY_N_SCORE_ABS_MEAN] = X_features[j][
+                        self.KEY_N_SCORE_ABS_MEAN
+                    ]
+                    jdict[self.KEY_N_SCORE_ABS_STD] = X_features[j][
+                        self.KEY_N_SCORE_ABS_STD
                     ]
 
                     for p, pdict in self.projections[j].items():
@@ -970,124 +1293,168 @@ class ModelCard(Card):
                             if p in X_class_projections[k][j]:
 
                                 kjpdict[j][p] = {
-                                    self.KEY_CP_TIF_SCORE: X_class_projections[k][j][p][
-                                        self.KEY_CP_TIF_SCORE
+                                    self.KEY_CP_N_SCORE: X_class_projections[k][j][p][
+                                        self.KEY_CP_N_SCORE
                                     ],
-                                    self.KEY_CP_TIF_T: X_class_projections[k][j][p][
-                                        self.KEY_CP_TIF_T
+                                    self.KEY_CP_N_T: X_class_projections[k][j][p][
+                                        self.KEY_CP_N_T
                                     ],
-                                    self.KEY_CP_TIF_I: X_class_projections[k][j][p][
-                                        self.KEY_CP_TIF_I
+                                    self.KEY_CP_N_I: X_class_projections[k][j][p][
+                                        self.KEY_CP_N_I
                                     ],
-                                    self.KEY_CP_TIF_F: X_class_projections[k][j][p][
-                                        self.KEY_CP_TIF_F
+                                    self.KEY_CP_N_F: X_class_projections[k][j][p][
+                                        self.KEY_CP_N_F
                                     ],
                                 }
 
             else:
-                # Without downscaling, using 'class_projections' as subdict inside 'projections' dict
+                # Without downscaling, using 'class_features' and 'class_projections'
+                # as subdicts inside 'features' and 'projections' dicts
 
                 for k, kdict in self.classes.items():
 
-                    kdict[self.KEY_C_TIF_T_MIN] = float(
-                        X_classes[k][self.KEY_C_TIF_T_MIN]
+                    kdict[self.KEY_N_T_MIN] = float(X_classes[k][self.KEY_N_T_MIN])
+                    kdict[self.KEY_N_T_MAX] = float(X_classes[k][self.KEY_N_T_MAX])
+                    kdict[self.KEY_N_T_MEAN] = float(X_classes[k][self.KEY_N_T_MEAN])
+                    kdict[self.KEY_N_T_STD] = float(X_classes[k][self.KEY_N_T_STD])
+                    kdict[self.KEY_N_I_MIN] = float(X_classes[k][self.KEY_N_I_MIN])
+                    kdict[self.KEY_N_I_MAX] = float(X_classes[k][self.KEY_N_I_MAX])
+                    kdict[self.KEY_N_I_MEAN] = float(X_classes[k][self.KEY_N_I_MEAN])
+                    kdict[self.KEY_N_I_STD] = float(X_classes[k][self.KEY_N_I_STD])
+                    kdict[self.KEY_N_F_MIN] = float(X_classes[k][self.KEY_N_F_MIN])
+                    kdict[self.KEY_N_F_MAX] = float(X_classes[k][self.KEY_N_F_MAX])
+                    kdict[self.KEY_N_F_MEAN] = float(X_classes[k][self.KEY_N_F_MEAN])
+                    kdict[self.KEY_N_F_STD] = float(X_classes[k][self.KEY_N_F_STD])
+
+                    kdict[self.KEY_N_SCORE_SIG_MIN] = float(
+                        X_classes[k][self.KEY_N_SCORE_SIG_MIN]
                     )
-                    kdict[self.KEY_C_TIF_T_MAX] = float(
-                        X_classes[k][self.KEY_C_TIF_T_MAX]
+                    kdict[self.KEY_N_SCORE_SIG_MAX] = float(
+                        X_classes[k][self.KEY_N_SCORE_SIG_MAX]
                     )
-                    kdict[self.KEY_C_TIF_T_MEAN] = float(
-                        X_classes[k][self.KEY_C_TIF_T_MEAN]
+                    kdict[self.KEY_N_SCORE_SIG_MEAN] = float(
+                        X_classes[k][self.KEY_N_SCORE_SIG_MEAN]
                     )
-                    kdict[self.KEY_C_TIF_T_STD] = float(
-                        X_classes[k][self.KEY_C_TIF_T_STD]
+                    kdict[self.KEY_N_SCORE_SIG_STD] = float(
+                        X_classes[k][self.KEY_N_SCORE_SIG_STD]
                     )
-                    kdict[self.KEY_C_TIF_I_MIN] = float(
-                        X_classes[k][self.KEY_C_TIF_I_MIN]
+                    kdict[self.KEY_N_SCORE_ABS_MIN] = float(
+                        X_classes[k][self.KEY_N_SCORE_ABS_MIN]
                     )
-                    kdict[self.KEY_C_TIF_I_MAX] = float(
-                        X_classes[k][self.KEY_C_TIF_I_MAX]
+                    kdict[self.KEY_N_SCORE_ABS_MAX] = float(
+                        X_classes[k][self.KEY_N_SCORE_ABS_MAX]
                     )
-                    kdict[self.KEY_C_TIF_I_MEAN] = float(
-                        X_classes[k][self.KEY_C_TIF_I_MEAN]
+                    kdict[self.KEY_N_SCORE_ABS_MEAN] = float(
+                        X_classes[k][self.KEY_N_SCORE_ABS_MEAN]
                     )
-                    kdict[self.KEY_C_TIF_I_STD] = float(
-                        X_classes[k][self.KEY_C_TIF_I_STD]
-                    )
-                    kdict[self.KEY_C_TIF_F_MIN] = float(
-                        X_classes[k][self.KEY_C_TIF_F_MIN]
-                    )
-                    kdict[self.KEY_C_TIF_F_MAX] = float(
-                        X_classes[k][self.KEY_C_TIF_F_MAX]
-                    )
-                    kdict[self.KEY_C_TIF_F_MEAN] = float(
-                        X_classes[k][self.KEY_C_TIF_F_MEAN]
-                    )
-                    kdict[self.KEY_C_TIF_F_STD] = float(
-                        X_classes[k][self.KEY_C_TIF_F_STD]
-                    )
-                    kdict[self.KEY_C_TIF_SCORE_MIN] = float(
-                        X_classes[k][self.KEY_C_TIF_SCORE_MIN]
-                    )
-                    kdict[self.KEY_C_TIF_SCORE_MAX] = float(
-                        X_classes[k][self.KEY_C_TIF_SCORE_MAX]
-                    )
-                    kdict[self.KEY_C_TIF_SCORE_MEAN] = float(
-                        X_classes[k][self.KEY_C_TIF_SCORE_MEAN]
-                    )
-                    kdict[self.KEY_C_TIF_SCORE_STD] = float(
-                        X_classes[k][self.KEY_C_TIF_SCORE_STD]
+                    kdict[self.KEY_N_SCORE_ABS_STD] = float(
+                        X_classes[k][self.KEY_N_SCORE_ABS_STD]
                     )
 
                 for j, jdict in self.features.items():
 
-                    jdict[self.KEY_F_TIF_T_MIN] = float(
-                        X_features[j][self.KEY_F_TIF_T_MIN]
+                    jdict[self.KEY_N_T_MIN] = float(X_features[j][self.KEY_N_T_MIN])
+                    jdict[self.KEY_N_T_MAX] = float(X_features[j][self.KEY_N_T_MAX])
+                    jdict[self.KEY_N_T_MEAN] = float(X_features[j][self.KEY_N_T_MEAN])
+                    jdict[self.KEY_N_T_STD] = float(X_features[j][self.KEY_N_T_STD])
+                    jdict[self.KEY_N_I_MIN] = float(X_features[j][self.KEY_N_I_MIN])
+                    jdict[self.KEY_N_I_MAX] = float(X_features[j][self.KEY_N_I_MAX])
+                    jdict[self.KEY_N_I_MEAN] = float(X_features[j][self.KEY_N_I_MEAN])
+                    jdict[self.KEY_N_I_STD] = float(X_features[j][self.KEY_N_I_STD])
+                    jdict[self.KEY_N_F_MIN] = float(X_features[j][self.KEY_N_F_MIN])
+                    jdict[self.KEY_N_F_MAX] = float(X_features[j][self.KEY_N_F_MAX])
+                    jdict[self.KEY_N_F_MEAN] = float(X_features[j][self.KEY_N_F_MEAN])
+                    jdict[self.KEY_N_F_STD] = float(X_features[j][self.KEY_N_F_STD])
+
+                    jdict[self.KEY_N_SCORE_SIG_MIN] = float(
+                        X_features[j][self.KEY_N_SCORE_SIG_MIN]
                     )
-                    jdict[self.KEY_F_TIF_T_MAX] = float(
-                        X_features[j][self.KEY_F_TIF_T_MAX]
+                    jdict[self.KEY_N_SCORE_SIG_MAX] = float(
+                        X_features[j][self.KEY_N_SCORE_SIG_MAX]
                     )
-                    jdict[self.KEY_F_TIF_T_MEAN] = float(
-                        X_features[j][self.KEY_F_TIF_T_MEAN]
+                    jdict[self.KEY_N_SCORE_SIG_MEAN] = float(
+                        X_features[j][self.KEY_N_SCORE_SIG_MEAN]
                     )
-                    jdict[self.KEY_F_TIF_T_STD] = float(
-                        X_features[j][self.KEY_F_TIF_T_STD]
+                    jdict[self.KEY_N_SCORE_SIG_STD] = float(
+                        X_features[j][self.KEY_N_SCORE_SIG_STD]
                     )
-                    jdict[self.KEY_F_TIF_I_MIN] = float(
-                        X_features[j][self.KEY_F_TIF_I_MIN]
+                    jdict[self.KEY_N_SCORE_ABS_MIN] = float(
+                        X_features[j][self.KEY_N_SCORE_ABS_MIN]
                     )
-                    jdict[self.KEY_F_TIF_I_MAX] = float(
-                        X_features[j][self.KEY_F_TIF_I_MAX]
+                    jdict[self.KEY_N_SCORE_ABS_MAX] = float(
+                        X_features[j][self.KEY_N_SCORE_ABS_MAX]
                     )
-                    jdict[self.KEY_F_TIF_I_MEAN] = float(
-                        X_features[j][self.KEY_F_TIF_I_MEAN]
+                    jdict[self.KEY_N_SCORE_ABS_MEAN] = float(
+                        X_features[j][self.KEY_N_SCORE_ABS_MEAN]
                     )
-                    jdict[self.KEY_F_TIF_I_STD] = float(
-                        X_features[j][self.KEY_F_TIF_I_STD]
+                    jdict[self.KEY_N_SCORE_ABS_STD] = float(
+                        X_features[j][self.KEY_N_SCORE_ABS_STD]
                     )
-                    jdict[self.KEY_F_TIF_F_MIN] = float(
-                        X_features[j][self.KEY_F_TIF_F_MIN]
-                    )
-                    jdict[self.KEY_F_TIF_F_MAX] = float(
-                        X_features[j][self.KEY_F_TIF_F_MAX]
-                    )
-                    jdict[self.KEY_F_TIF_F_MEAN] = float(
-                        X_features[j][self.KEY_F_TIF_F_MEAN]
-                    )
-                    jdict[self.KEY_F_TIF_F_STD] = float(
-                        X_features[j][self.KEY_F_TIF_F_STD]
-                    )
-                    jdict[self.KEY_F_TIF_SCORE_MIN] = float(
-                        X_features[j][self.KEY_F_TIF_SCORE_MIN]
-                    )
-                    jdict[self.KEY_F_TIF_SCORE_MAX] = float(
-                        X_features[j][self.KEY_F_TIF_SCORE_MAX]
-                    )
-                    jdict[self.KEY_F_TIF_SCORE_MEAN] = float(
-                        X_features[j][self.KEY_F_TIF_SCORE_MEAN]
-                    )
-                    jdict[self.KEY_F_TIF_SCORE_STD] = float(
-                        X_features[j][self.KEY_F_TIF_SCORE_STD]
-                    )
+
+                    for k, kjtifdict in X_class_features[j][self.KEY_F_CF].items():
+                        k = int(k)
+
+                        self.class_features[k][j][self.KEY_N_T_MIN] = float(
+                            kjtifdict[self.KEY_N_T_MIN]
+                        )
+                        self.class_features[k][j][self.KEY_N_T_MAX] = float(
+                            kjtifdict[self.KEY_N_T_MAX]
+                        )
+                        self.class_features[k][j][self.KEY_N_T_MEAN] = float(
+                            kjtifdict[self.KEY_N_T_MEAN]
+                        )
+                        self.class_features[k][j][self.KEY_N_T_STD] = float(
+                            kjtifdict[self.KEY_N_T_STD]
+                        )
+                        self.class_features[k][j][self.KEY_N_I_MIN] = float(
+                            kjtifdict[self.KEY_N_I_MIN]
+                        )
+                        self.class_features[k][j][self.KEY_N_I_MAX] = float(
+                            kjtifdict[self.KEY_N_I_MAX]
+                        )
+                        self.class_features[k][j][self.KEY_N_I_MEAN] = float(
+                            kjtifdict[self.KEY_N_I_MEAN]
+                        )
+                        self.class_features[k][j][self.KEY_N_I_STD] = float(
+                            kjtifdict[self.KEY_N_I_STD]
+                        )
+                        self.class_features[k][j][self.KEY_N_F_MIN] = float(
+                            kjtifdict[self.KEY_N_F_MIN]
+                        )
+                        self.class_features[k][j][self.KEY_N_F_MAX] = float(
+                            kjtifdict[self.KEY_N_F_MAX]
+                        )
+                        self.class_features[k][j][self.KEY_N_F_MEAN] = float(
+                            kjtifdict[self.KEY_N_F_MEAN]
+                        )
+                        self.class_features[k][j][self.KEY_N_F_STD] = float(
+                            kjtifdict[self.KEY_N_F_STD]
+                        )
+
+                        self.class_features[k][j][self.KEY_N_SCORE_SIG_MIN] = float(
+                            kjtifdict[self.KEY_N_SCORE_SIG_MIN]
+                        )
+                        self.class_features[k][j][self.KEY_N_SCORE_SIG_MAX] = float(
+                            kjtifdict[self.KEY_N_SCORE_SIG_MAX]
+                        )
+                        self.class_features[k][j][self.KEY_N_SCORE_SIG_MEAN] = float(
+                            kjtifdict[self.KEY_N_SCORE_SIG_MEAN]
+                        )
+                        self.class_features[k][j][self.KEY_N_SCORE_SIG_STD] = float(
+                            kjtifdict[self.KEY_N_SCORE_SIG_STD]
+                        )
+                        self.class_features[k][j][self.KEY_N_SCORE_ABS_MIN] = float(
+                            kjtifdict[self.KEY_N_SCORE_ABS_MIN]
+                        )
+                        self.class_features[k][j][self.KEY_N_SCORE_ABS_MAX] = float(
+                            kjtifdict[self.KEY_N_SCORE_ABS_MAX]
+                        )
+                        self.class_features[k][j][self.KEY_N_SCORE_ABS_MEAN] = float(
+                            kjtifdict[self.KEY_N_SCORE_ABS_MEAN]
+                        )
+                        self.class_features[k][j][self.KEY_N_SCORE_ABS_STD] = float(
+                            kjtifdict[self.KEY_N_SCORE_ABS_STD]
+                        )
 
                     for p, pdict in self.projections[j].items():
 
@@ -1100,12 +1467,12 @@ class ModelCard(Card):
                         ].items():
 
                             self.class_projections[int(k)][j][p] = {
-                                self.KEY_CP_TIF_SCORE: float(
-                                    kjpdict[self.KEY_CP_TIF_SCORE]
+                                self.KEY_CP_N_SCORE: float(
+                                    kjpdict[self.KEY_CP_N_SCORE]
                                 ),
-                                self.KEY_CP_TIF_T: float(kjpdict[self.KEY_CP_TIF_T]),
-                                self.KEY_CP_TIF_I: float(kjpdict[self.KEY_CP_TIF_I]),
-                                self.KEY_CP_TIF_F: float(kjpdict[self.KEY_CP_TIF_F]),
+                                self.KEY_CP_N_T: float(kjpdict[self.KEY_CP_N_T]),
+                                self.KEY_CP_N_I: float(kjpdict[self.KEY_CP_N_I]),
+                                self.KEY_CP_N_F: float(kjpdict[self.KEY_CP_N_F]),
                             }
 
         else:
@@ -1113,36 +1480,60 @@ class ModelCard(Card):
 
             for k, kdict in self.classes.items():
 
-                kdict[self.KEY_C_TIF_T_MIN] = 1.0
-                kdict[self.KEY_C_TIF_T_MAX] = 0.0
-                kdict[self.KEY_C_TIF_T_MEAN] = []
-                kdict[self.KEY_C_TIF_I_MIN] = 1.0
-                kdict[self.KEY_C_TIF_I_MAX] = 0.0
-                kdict[self.KEY_C_TIF_I_MEAN] = []
-                kdict[self.KEY_C_TIF_F_MIN] = 1.0
-                kdict[self.KEY_C_TIF_F_MAX] = 0.0
-                kdict[self.KEY_C_TIF_F_MEAN] = []
-                kdict[self.KEY_C_TIF_SCORE_MIN] = 1.0
-                kdict[self.KEY_C_TIF_SCORE_MAX] = 0.0
-                kdict[self.KEY_C_TIF_SCORE_MEAN] = []
+                kdict[self.KEY_N_T_MIN] = 1.0
+                kdict[self.KEY_N_T_MAX] = 0.0
+                kdict[self.KEY_N_T_MEAN] = []
+                kdict[self.KEY_N_I_MIN] = 1.0
+                kdict[self.KEY_N_I_MAX] = 0.0
+                kdict[self.KEY_N_I_MEAN] = []
+                kdict[self.KEY_N_F_MIN] = 1.0
+                kdict[self.KEY_N_F_MAX] = 0.0
+                kdict[self.KEY_N_F_MEAN] = []
+                kdict[self.KEY_N_SCORE_SIG_MIN] = 1.0
+                kdict[self.KEY_N_SCORE_SIG_MAX] = -1.0
+                kdict[self.KEY_N_SCORE_SIG_MEAN] = []
+                kdict[self.KEY_N_SCORE_ABS_MIN] = 1.0
 
             for j, jdict in self.features.items():
 
-                jdict[self.KEY_F_TIF_T_MIN] = 1.0
-                jdict[self.KEY_F_TIF_T_MAX] = 0.0
-                jdict[self.KEY_F_TIF_T_MEAN] = []
-                jdict[self.KEY_F_TIF_I_MIN] = 1.0
-                jdict[self.KEY_F_TIF_I_MAX] = 0.0
-                jdict[self.KEY_F_TIF_I_MEAN] = []
-                jdict[self.KEY_F_TIF_F_MIN] = 1.0
-                jdict[self.KEY_F_TIF_F_MAX] = 0.0
-                jdict[self.KEY_F_TIF_F_MEAN] = []
-                jdict[self.KEY_F_TIF_SCORE_MIN] = 1.0
-                jdict[self.KEY_F_TIF_SCORE_MAX] = 0.0
-                jdict[self.KEY_F_TIF_SCORE_MEAN] = []
+                jdict[self.KEY_N_T_MIN] = 1.0
+                jdict[self.KEY_N_T_MAX] = 0.0
+                jdict[self.KEY_N_T_MEAN] = []
+                jdict[self.KEY_N_I_MIN] = 1.0
+                jdict[self.KEY_N_I_MAX] = 0.0
+                jdict[self.KEY_N_I_MEAN] = []
+                jdict[self.KEY_N_F_MIN] = 1.0
+                jdict[self.KEY_N_F_MAX] = 0.0
+                jdict[self.KEY_N_F_MEAN] = []
+                jdict[self.KEY_N_SCORE_SIG_MIN] = 1.0
+                jdict[self.KEY_N_SCORE_SIG_MAX] = -1.0
+                jdict[self.KEY_N_SCORE_SIG_MEAN] = []
+                jdict[self.KEY_N_SCORE_ABS_MIN] = 1.0
 
-            if is_standalone:
-                # With downscaling, using a standalone 'class_projections' dict
+            self.class_features = {
+                k: {
+                    j: {
+                        self.KEY_N_T_MIN: 1.0,
+                        self.KEY_N_T_MAX: 0.0,
+                        self.KEY_N_T_MEAN: [],
+                        self.KEY_N_I_MIN: 1.0,
+                        self.KEY_N_I_MAX: 0.0,
+                        self.KEY_N_I_MEAN: [],
+                        self.KEY_N_F_MIN: 1.0,
+                        self.KEY_N_F_MAX: 0.0,
+                        self.KEY_N_F_MEAN: [],
+                        self.KEY_N_SCORE_SIG_MIN: 1.0,
+                        self.KEY_N_SCORE_SIG_MAX: -1.0,
+                        self.KEY_N_SCORE_SIG_MEAN: [],
+                        self.KEY_N_SCORE_ABS_MIN: 1.0,
+                    }
+                    for j in self.features
+                }
+                for k in self.classes
+            }
+
+            if dict_is_standalone:
+                # With downscaling, using standalone 'class_features' and 'class_projections' dicts
 
                 for j, jdict in self.features.items():
                     for p, pdict in self.projections[j].items():
@@ -1155,128 +1546,164 @@ class ModelCard(Card):
                             if p in X_class_projections[k][j]:
 
                                 self.class_projections[k][j][p] = {
-                                    self.KEY_CP_TIF_SCORE: X_class_projections[k][j][p][
-                                        self.KEY_CP_TIF_SCORE
+                                    self.KEY_CP_N_SCORE: X_class_projections[k][j][p][
+                                        self.KEY_CP_N_SCORE
                                     ],
-                                    self.KEY_CP_TIF_T: X_class_projections[k][j][p][
-                                        self.KEY_CP_TIF_T
+                                    self.KEY_CP_N_T: X_class_projections[k][j][p][
+                                        self.KEY_CP_N_T
                                     ],
-                                    self.KEY_CP_TIF_I: X_class_projections[k][j][p][
-                                        self.KEY_CP_TIF_I
+                                    self.KEY_CP_N_I: X_class_projections[k][j][p][
+                                        self.KEY_CP_N_I
                                     ],
-                                    self.KEY_CP_TIF_F: X_class_projections[k][j][p][
-                                        self.KEY_CP_TIF_F
+                                    self.KEY_CP_N_F: X_class_projections[k][j][p][
+                                        self.KEY_CP_N_F
                                     ],
                                 }
 
                                 tif = self.class_projections[k][j][p]
 
-                                if tif[self.KEY_CP_TIF_T] < kdict[self.KEY_C_TIF_T_MIN]:
-                                    kdict[self.KEY_C_TIF_T_MIN] = tif[self.KEY_CP_TIF_T]
-                                elif (
-                                    tif[self.KEY_CP_TIF_T] > kdict[self.KEY_C_TIF_T_MAX]
-                                ):
-                                    kdict[self.KEY_C_TIF_T_MAX] = tif[self.KEY_CP_TIF_T]
+                                if tif[self.KEY_CP_N_T] < kdict[self.KEY_N_T_MIN]:
+                                    kdict[self.KEY_N_T_MIN] = tif[self.KEY_CP_N_T]
+                                elif tif[self.KEY_CP_N_T] > kdict[self.KEY_N_T_MAX]:
+                                    kdict[self.KEY_N_T_MAX] = tif[self.KEY_CP_N_T]
 
-                                kdict[self.KEY_C_TIF_T_MEAN].append(
-                                    tif[self.KEY_CP_TIF_T]
+                                kdict[self.KEY_N_T_MEAN].append(tif[self.KEY_CP_N_T])
+
+                                if tif[self.KEY_CP_N_I] < kdict[self.KEY_N_I_MIN]:
+                                    kdict[self.KEY_N_I_MIN] = tif[self.KEY_CP_N_I]
+                                elif tif[self.KEY_CP_N_I] > kdict[self.KEY_N_I_MAX]:
+                                    kdict[self.KEY_N_I_MAX] = tif[self.KEY_CP_N_I]
+
+                                kdict[self.KEY_N_I_MEAN].append(tif[self.KEY_CP_N_I])
+
+                                if tif[self.KEY_CP_N_F] < kdict[self.KEY_N_F_MIN]:
+                                    kdict[self.KEY_N_F_MIN] = tif[self.KEY_CP_N_F]
+                                elif tif[self.KEY_CP_N_F] > kdict[self.KEY_N_F_MAX]:
+                                    kdict[self.KEY_N_F_MAX] = tif[self.KEY_CP_N_F]
+
+                                kdict[self.KEY_N_F_MEAN].append(tif[self.KEY_CP_N_F])
+
+                                if (
+                                    tif[self.KEY_CP_N_SCORE]
+                                    < kdict[self.KEY_N_SCORE_SIG_MIN]
+                                ):
+                                    kdict[self.KEY_N_SCORE_SIG_MIN] = tif[
+                                        self.KEY_CP_N_SCORE
+                                    ]
+                                elif (
+                                    tif[self.KEY_CP_N_SCORE]
+                                    > kdict[self.KEY_N_SCORE_SIG_MAX]
+                                ):
+                                    kdict[self.KEY_N_SCORE_SIG_MAX] = tif[
+                                        self.KEY_CP_N_SCORE
+                                    ]
+
+                                kdict[self.KEY_N_SCORE_SIG_MEAN].append(
+                                    tif[self.KEY_CP_N_SCORE]
                                 )
 
-                                if tif[self.KEY_CP_TIF_I] < kdict[self.KEY_C_TIF_I_MIN]:
-                                    kdict[self.KEY_C_TIF_I_MIN] = tif[self.KEY_CP_TIF_I]
-                                elif (
-                                    tif[self.KEY_CP_TIF_I] > kdict[self.KEY_C_TIF_I_MAX]
-                                ):
-                                    kdict[self.KEY_C_TIF_I_MAX] = tif[self.KEY_CP_TIF_I]
+                                if tif[self.KEY_CP_N_T] < jdict[self.KEY_N_T_MIN]:
+                                    jdict[self.KEY_N_T_MIN] = tif[self.KEY_CP_N_T]
+                                elif tif[self.KEY_CP_N_T] > jdict[self.KEY_N_T_MAX]:
+                                    jdict[self.KEY_N_T_MAX] = tif[self.KEY_CP_N_T]
 
-                                kdict[self.KEY_C_TIF_I_MEAN].append(
-                                    tif[self.KEY_CP_TIF_I]
+                                jdict[self.KEY_N_T_MEAN].append(tif[self.KEY_CP_N_T])
+
+                                if tif[self.KEY_CP_N_I] < jdict[self.KEY_N_I_MIN]:
+                                    jdict[self.KEY_N_I_MIN] = tif[self.KEY_CP_N_I]
+                                elif tif[self.KEY_CP_N_I] > jdict[self.KEY_N_I_MAX]:
+                                    jdict[self.KEY_N_I_MAX] = tif[self.KEY_CP_N_I]
+
+                                jdict[self.KEY_N_I_MEAN].append(tif[self.KEY_CP_N_I])
+
+                                if tif[self.KEY_CP_N_F] < jdict[self.KEY_N_F_MIN]:
+                                    jdict[self.KEY_N_F_MIN] = tif[self.KEY_CP_N_F]
+                                elif tif[self.KEY_CP_N_F] > jdict[self.KEY_N_F_MAX]:
+                                    jdict[self.KEY_N_F_MAX] = tif[self.KEY_CP_N_F]
+
+                                jdict[self.KEY_N_F_MEAN].append(tif[self.KEY_CP_N_F])
+
+                                if (
+                                    tif[self.KEY_CP_N_SCORE]
+                                    < jdict[self.KEY_N_SCORE_SIG_MIN]
+                                ):
+                                    jdict[self.KEY_N_SCORE_SIG_MIN] = tif[
+                                        self.KEY_CP_N_SCORE
+                                    ]
+                                elif (
+                                    tif[self.KEY_CP_N_SCORE]
+                                    > jdict[self.KEY_N_SCORE_SIG_MAX]
+                                ):
+                                    jdict[self.KEY_N_SCORE_SIG_MAX] = tif[
+                                        self.KEY_CP_N_SCORE
+                                    ]
+
+                                jdict[self.KEY_N_SCORE_SIG_MEAN].append(
+                                    tif[self.KEY_CP_N_SCORE]
                                 )
 
-                                if tif[self.KEY_CP_TIF_F] < kdict[self.KEY_C_TIF_F_MIN]:
-                                    kdict[self.KEY_C_TIF_F_MIN] = tif[self.KEY_CP_TIF_F]
-                                elif (
-                                    tif[self.KEY_CP_TIF_F] > kdict[self.KEY_C_TIF_F_MAX]
-                                ):
-                                    kdict[self.KEY_C_TIF_F_MAX] = tif[self.KEY_CP_TIF_F]
+                                kjtifdict = self.class_features[k][j]
 
-                                kdict[self.KEY_C_TIF_F_MEAN].append(
-                                    tif[self.KEY_CP_TIF_F]
+                                if tif[self.KEY_CP_N_T] < kjtifdict[self.KEY_N_T_MIN]:
+                                    kjtifdict[self.KEY_N_T_MIN] = tif[self.KEY_CP_N_T]
+                                elif tif[self.KEY_CP_N_T] > kjtifdict[self.KEY_N_T_MAX]:
+                                    kjtifdict[self.KEY_N_T_MAX] = tif[self.KEY_CP_N_T]
+
+                                kjtifdict[self.KEY_N_T_MEAN].append(
+                                    tif[self.KEY_CP_N_T]
+                                )
+
+                                if tif[self.KEY_CP_N_I] < kjtifdict[self.KEY_N_I_MIN]:
+                                    kjtifdict[self.KEY_N_I_MIN] = tif[self.KEY_CP_N_I]
+                                elif tif[self.KEY_CP_N_I] > kjtifdict[self.KEY_N_I_MAX]:
+                                    kjtifdict[self.KEY_N_I_MAX] = tif[self.KEY_CP_N_I]
+
+                                kjtifdict[self.KEY_N_I_MEAN].append(
+                                    tif[self.KEY_CP_N_I]
+                                )
+
+                                if tif[self.KEY_CP_N_F] < kjtifdict[self.KEY_N_F_MIN]:
+                                    kjtifdict[self.KEY_N_F_MIN] = tif[self.KEY_CP_N_F]
+                                elif tif[self.KEY_CP_N_F] > kjtifdict[self.KEY_N_F_MAX]:
+                                    kjtifdict[self.KEY_N_F_MAX] = tif[self.KEY_CP_N_F]
+
+                                kjtifdict[self.KEY_N_F_MEAN].append(
+                                    tif[self.KEY_CP_N_F]
                                 )
 
                                 if (
-                                    tif[self.KEY_CP_TIF_SCORE]
-                                    < kdict[self.KEY_C_TIF_SCORE_MIN]
+                                    tif[self.KEY_CP_N_SCORE]
+                                    < kjtifdict[self.KEY_N_SCORE_SIG_MIN]
                                 ):
-                                    kdict[self.KEY_C_TIF_SCORE_MIN] = tif[
-                                        self.KEY_CP_TIF_SCORE
+                                    kjtifdict[self.KEY_N_SCORE_SIG_MIN] = tif[
+                                        self.KEY_CP_N_SCORE
                                     ]
                                 elif (
-                                    tif[self.KEY_CP_TIF_SCORE]
-                                    > kdict[self.KEY_C_TIF_SCORE_MAX]
+                                    tif[self.KEY_CP_N_SCORE]
+                                    > kjtifdict[self.KEY_N_SCORE_SIG_MAX]
                                 ):
-                                    kdict[self.KEY_C_TIF_SCORE_MAX] = tif[
-                                        self.KEY_CP_TIF_SCORE
+                                    kjtifdict[self.KEY_N_SCORE_SIG_MAX] = tif[
+                                        self.KEY_CP_N_SCORE
                                     ]
 
-                                kdict[self.KEY_C_TIF_SCORE_MEAN].append(
-                                    tif[self.KEY_CP_TIF_SCORE]
+                                kjtifdict[self.KEY_N_SCORE_SIG_MEAN].append(
+                                    tif[self.KEY_CP_N_SCORE]
                                 )
 
-                                if tif[self.KEY_CP_TIF_T] < jdict[self.KEY_F_TIF_T_MIN]:
-                                    jdict[self.KEY_F_TIF_T_MIN] = tif[self.KEY_CP_TIF_T]
-                                elif (
-                                    tif[self.KEY_CP_TIF_T] > jdict[self.KEY_F_TIF_T_MAX]
-                                ):
-                                    jdict[self.KEY_F_TIF_T_MAX] = tif[self.KEY_CP_TIF_T]
+                                temp = abs(tif[self.KEY_CP_N_SCORE])
 
-                                jdict[self.KEY_F_TIF_T_MEAN].append(
-                                    tif[self.KEY_CP_TIF_T]
-                                )
+                                if temp < kdict[self.KEY_N_SCORE_ABS_MIN]:
+                                    kdict[self.KEY_N_SCORE_ABS_MIN] = temp
 
-                                if tif[self.KEY_CP_TIF_I] < jdict[self.KEY_F_TIF_I_MIN]:
-                                    jdict[self.KEY_F_TIF_I_MIN] = tif[self.KEY_CP_TIF_I]
-                                elif (
-                                    tif[self.KEY_CP_TIF_I] > jdict[self.KEY_F_TIF_I_MAX]
-                                ):
-                                    jdict[self.KEY_F_TIF_I_MAX] = tif[self.KEY_CP_TIF_I]
+                                if temp < jdict[self.KEY_N_SCORE_ABS_MIN]:
+                                    jdict[self.KEY_N_SCORE_ABS_MIN] = temp
 
-                                jdict[self.KEY_F_TIF_I_MEAN].append(
-                                    tif[self.KEY_CP_TIF_I]
-                                )
-
-                                if tif[self.KEY_CP_TIF_F] < jdict[self.KEY_F_TIF_F_MIN]:
-                                    jdict[self.KEY_F_TIF_F_MIN] = tif[self.KEY_CP_TIF_F]
-                                elif (
-                                    tif[self.KEY_CP_TIF_F] > jdict[self.KEY_F_TIF_F_MAX]
-                                ):
-                                    jdict[self.KEY_F_TIF_F_MAX] = tif[self.KEY_CP_TIF_F]
-
-                                jdict[self.KEY_F_TIF_F_MEAN].append(
-                                    tif[self.KEY_CP_TIF_F]
-                                )
-
-                                if (
-                                    tif[self.KEY_CP_TIF_SCORE]
-                                    < jdict[self.KEY_F_TIF_SCORE_MIN]
-                                ):
-                                    jdict[self.KEY_F_TIF_SCORE_MIN] = tif[
-                                        self.KEY_CP_TIF_SCORE
-                                    ]
-                                elif (
-                                    tif[self.KEY_CP_TIF_SCORE]
-                                    > jdict[self.KEY_F_TIF_SCORE_MAX]
-                                ):
-                                    jdict[self.KEY_F_TIF_SCORE_MAX] = tif[
-                                        self.KEY_CP_TIF_SCORE
-                                    ]
-
-                                jdict[self.KEY_F_TIF_SCORE_MEAN].append(
-                                    tif[self.KEY_CP_TIF_SCORE]
-                                )
+                                if temp < kjtifdict[self.KEY_N_SCORE_ABS_MIN]:
+                                    kjtifdict[self.KEY_N_SCORE_ABS_MIN] = temp
 
             else:
-                # With downscaling, using 'class_projections' as subdict inside 'projections' dict
+                # With downscaling, using 'class_features' and 'class_projections'
+                # as subdicts inside 'features' and 'projections' dicts
 
                 for j, jdict in self.features.items():
                     for p, pdict in self.projections[j].items():
@@ -1291,148 +1718,264 @@ class ModelCard(Card):
                             k = int(k)
 
                             self.class_projections[k][j][p] = {
-                                self.KEY_CP_TIF_SCORE: float(
-                                    kjpdict[self.KEY_CP_TIF_SCORE]
+                                self.KEY_CP_N_SCORE: float(
+                                    kjpdict[self.KEY_CP_N_SCORE]
                                 ),
-                                self.KEY_CP_TIF_T: float(kjpdict[self.KEY_CP_TIF_T]),
-                                self.KEY_CP_TIF_I: float(kjpdict[self.KEY_CP_TIF_I]),
-                                self.KEY_CP_TIF_F: float(kjpdict[self.KEY_CP_TIF_F]),
+                                self.KEY_CP_N_T: float(kjpdict[self.KEY_CP_N_T]),
+                                self.KEY_CP_N_I: float(kjpdict[self.KEY_CP_N_I]),
+                                self.KEY_CP_N_F: float(kjpdict[self.KEY_CP_N_F]),
                             }
 
                             tif = self.class_projections[k][j][p]
+
                             kdict = self.classes[k]
 
-                            if tif[self.KEY_CP_TIF_T] < kdict[self.KEY_C_TIF_T_MIN]:
-                                kdict[self.KEY_C_TIF_T_MIN] = tif[self.KEY_CP_TIF_T]
-                            elif tif[self.KEY_CP_TIF_T] > kdict[self.KEY_C_TIF_T_MAX]:
-                                kdict[self.KEY_C_TIF_T_MAX] = tif[self.KEY_CP_TIF_T]
+                            if tif[self.KEY_CP_N_T] < kdict[self.KEY_N_T_MIN]:
+                                kdict[self.KEY_N_T_MIN] = tif[self.KEY_CP_N_T]
+                            elif tif[self.KEY_CP_N_T] > kdict[self.KEY_N_T_MAX]:
+                                kdict[self.KEY_N_T_MAX] = tif[self.KEY_CP_N_T]
 
-                            kdict[self.KEY_C_TIF_T_MEAN].append(tif[self.KEY_CP_TIF_T])
+                            kdict[self.KEY_N_T_MEAN].append(tif[self.KEY_CP_N_T])
 
-                            if tif[self.KEY_CP_TIF_I] < kdict[self.KEY_C_TIF_I_MIN]:
-                                kdict[self.KEY_C_TIF_I_MIN] = tif[self.KEY_CP_TIF_I]
-                            elif tif[self.KEY_CP_TIF_I] > kdict[self.KEY_C_TIF_I_MAX]:
-                                kdict[self.KEY_C_TIF_I_MAX] = tif[self.KEY_CP_TIF_I]
+                            if tif[self.KEY_CP_N_I] < kdict[self.KEY_N_I_MIN]:
+                                kdict[self.KEY_N_I_MIN] = tif[self.KEY_CP_N_I]
+                            elif tif[self.KEY_CP_N_I] > kdict[self.KEY_N_I_MAX]:
+                                kdict[self.KEY_N_I_MAX] = tif[self.KEY_CP_N_I]
 
-                            kdict[self.KEY_C_TIF_I_MEAN].append(tif[self.KEY_CP_TIF_I])
+                            kdict[self.KEY_N_I_MEAN].append(tif[self.KEY_CP_N_I])
 
-                            if tif[self.KEY_CP_TIF_F] < kdict[self.KEY_C_TIF_F_MIN]:
-                                kdict[self.KEY_C_TIF_F_MIN] = tif[self.KEY_CP_TIF_F]
-                            elif tif[self.KEY_CP_TIF_F] > kdict[self.KEY_C_TIF_F_MAX]:
-                                kdict[self.KEY_C_TIF_F_MAX] = tif[self.KEY_CP_TIF_F]
+                            if tif[self.KEY_CP_N_F] < kdict[self.KEY_N_F_MIN]:
+                                kdict[self.KEY_N_F_MIN] = tif[self.KEY_CP_N_F]
+                            elif tif[self.KEY_CP_N_F] > kdict[self.KEY_N_F_MAX]:
+                                kdict[self.KEY_N_F_MAX] = tif[self.KEY_CP_N_F]
 
-                            kdict[self.KEY_C_TIF_F_MEAN].append(tif[self.KEY_CP_TIF_F])
-
-                            if (
-                                tif[self.KEY_CP_TIF_SCORE]
-                                < kdict[self.KEY_C_TIF_SCORE_MIN]
-                            ):
-                                kdict[self.KEY_C_TIF_SCORE_MIN] = tif[
-                                    self.KEY_CP_TIF_SCORE
-                                ]
-                            elif (
-                                tif[self.KEY_CP_TIF_SCORE]
-                                > kdict[self.KEY_C_TIF_SCORE_MAX]
-                            ):
-                                kdict[self.KEY_C_TIF_SCORE_MAX] = tif[
-                                    self.KEY_CP_TIF_SCORE
-                                ]
-
-                            kdict[self.KEY_C_TIF_SCORE_MEAN].append(
-                                tif[self.KEY_CP_TIF_SCORE]
-                            )
-
-                            if tif[self.KEY_CP_TIF_T] < jdict[self.KEY_F_TIF_T_MIN]:
-                                jdict[self.KEY_F_TIF_T_MIN] = tif[self.KEY_CP_TIF_T]
-                            elif tif[self.KEY_CP_TIF_T] > jdict[self.KEY_F_TIF_T_MAX]:
-                                jdict[self.KEY_F_TIF_T_MAX] = tif[self.KEY_CP_TIF_T]
-
-                            jdict[self.KEY_F_TIF_T_MEAN].append(tif[self.KEY_CP_TIF_T])
-
-                            if tif[self.KEY_CP_TIF_I] < jdict[self.KEY_F_TIF_I_MIN]:
-                                jdict[self.KEY_F_TIF_I_MIN] = tif[self.KEY_CP_TIF_I]
-                            elif tif[self.KEY_CP_TIF_I] > jdict[self.KEY_F_TIF_I_MAX]:
-                                jdict[self.KEY_F_TIF_I_MAX] = tif[self.KEY_CP_TIF_I]
-
-                            jdict[self.KEY_F_TIF_I_MEAN].append(tif[self.KEY_CP_TIF_I])
-
-                            if tif[self.KEY_CP_TIF_F] < jdict[self.KEY_F_TIF_F_MIN]:
-                                jdict[self.KEY_F_TIF_F_MIN] = tif[self.KEY_CP_TIF_F]
-                            elif tif[self.KEY_CP_TIF_F] > jdict[self.KEY_F_TIF_F_MAX]:
-                                jdict[self.KEY_F_TIF_F_MAX] = tif[self.KEY_CP_TIF_F]
-
-                            jdict[self.KEY_F_TIF_F_MEAN].append(tif[self.KEY_CP_TIF_F])
+                            kdict[self.KEY_N_F_MEAN].append(tif[self.KEY_CP_N_F])
 
                             if (
-                                tif[self.KEY_CP_TIF_SCORE]
-                                < jdict[self.KEY_F_TIF_SCORE_MIN]
+                                tif[self.KEY_CP_N_SCORE]
+                                < kdict[self.KEY_N_SCORE_SIG_MIN]
                             ):
-                                jdict[self.KEY_F_TIF_SCORE_MIN] = tif[
-                                    self.KEY_CP_TIF_SCORE
+                                kdict[self.KEY_N_SCORE_SIG_MIN] = tif[
+                                    self.KEY_CP_N_SCORE
                                 ]
                             elif (
-                                tif[self.KEY_CP_TIF_SCORE]
-                                > jdict[self.KEY_F_TIF_SCORE_MAX]
+                                tif[self.KEY_CP_N_SCORE]
+                                > kdict[self.KEY_N_SCORE_SIG_MAX]
                             ):
-                                jdict[self.KEY_F_TIF_SCORE_MAX] = tif[
-                                    self.KEY_CP_TIF_SCORE
+                                kdict[self.KEY_N_SCORE_SIG_MAX] = tif[
+                                    self.KEY_CP_N_SCORE
                                 ]
 
-                            jdict[self.KEY_F_TIF_SCORE_MEAN].append(
-                                tif[self.KEY_CP_TIF_SCORE]
+                            kdict[self.KEY_N_SCORE_SIG_MEAN].append(
+                                tif[self.KEY_CP_N_SCORE]
                             )
 
-            # Calculation of downscaled class means and stds
+                            if tif[self.KEY_CP_N_T] < jdict[self.KEY_N_T_MIN]:
+                                jdict[self.KEY_N_T_MIN] = tif[self.KEY_CP_N_T]
+                            elif tif[self.KEY_CP_N_T] > jdict[self.KEY_N_T_MAX]:
+                                jdict[self.KEY_N_T_MAX] = tif[self.KEY_CP_N_T]
+
+                            jdict[self.KEY_N_T_MEAN].append(tif[self.KEY_CP_N_T])
+
+                            if tif[self.KEY_CP_N_I] < jdict[self.KEY_N_I_MIN]:
+                                jdict[self.KEY_N_I_MIN] = tif[self.KEY_CP_N_I]
+                            elif tif[self.KEY_CP_N_I] > jdict[self.KEY_N_I_MAX]:
+                                jdict[self.KEY_N_I_MAX] = tif[self.KEY_CP_N_I]
+
+                            jdict[self.KEY_N_I_MEAN].append(tif[self.KEY_CP_N_I])
+
+                            if tif[self.KEY_CP_N_F] < jdict[self.KEY_N_F_MIN]:
+                                jdict[self.KEY_N_F_MIN] = tif[self.KEY_CP_N_F]
+                            elif tif[self.KEY_CP_N_F] > jdict[self.KEY_N_F_MAX]:
+                                jdict[self.KEY_N_F_MAX] = tif[self.KEY_CP_N_F]
+
+                            jdict[self.KEY_N_F_MEAN].append(tif[self.KEY_CP_N_F])
+
+                            if (
+                                tif[self.KEY_CP_N_SCORE]
+                                < jdict[self.KEY_N_SCORE_SIG_MIN]
+                            ):
+                                jdict[self.KEY_N_SCORE_SIG_MIN] = tif[
+                                    self.KEY_CP_N_SCORE
+                                ]
+                            elif (
+                                tif[self.KEY_CP_N_SCORE]
+                                > jdict[self.KEY_N_SCORE_SIG_MAX]
+                            ):
+                                jdict[self.KEY_N_SCORE_SIG_MAX] = tif[
+                                    self.KEY_CP_N_SCORE
+                                ]
+
+                            jdict[self.KEY_N_SCORE_SIG_MEAN].append(
+                                tif[self.KEY_CP_N_SCORE]
+                            )
+
+                            kjtifdict = self.class_features[k][j]
+
+                            if tif[self.KEY_CP_N_T] < kjtifdict[self.KEY_N_T_MIN]:
+                                kjtifdict[self.KEY_N_T_MIN] = tif[self.KEY_CP_N_T]
+                            elif tif[self.KEY_CP_N_T] > kjtifdict[self.KEY_N_T_MAX]:
+                                kjtifdict[self.KEY_N_T_MAX] = tif[self.KEY_CP_N_T]
+
+                            kjtifdict[self.KEY_N_T_MEAN].append(tif[self.KEY_CP_N_T])
+
+                            if tif[self.KEY_CP_N_I] < kjtifdict[self.KEY_N_I_MIN]:
+                                kjtifdict[self.KEY_N_I_MIN] = tif[self.KEY_CP_N_I]
+                            elif tif[self.KEY_CP_N_I] > kjtifdict[self.KEY_N_I_MAX]:
+                                kjtifdict[self.KEY_N_I_MAX] = tif[self.KEY_CP_N_I]
+
+                            kjtifdict[self.KEY_N_I_MEAN].append(tif[self.KEY_CP_N_I])
+
+                            if tif[self.KEY_CP_N_F] < kjtifdict[self.KEY_N_F_MIN]:
+                                kjtifdict[self.KEY_N_F_MIN] = tif[self.KEY_CP_N_F]
+                            elif tif[self.KEY_CP_N_F] > kjtifdict[self.KEY_N_F_MAX]:
+                                kjtifdict[self.KEY_N_F_MAX] = tif[self.KEY_CP_N_F]
+
+                            kjtifdict[self.KEY_N_F_MEAN].append(tif[self.KEY_CP_N_F])
+
+                            if (
+                                tif[self.KEY_CP_N_SCORE]
+                                < kjtifdict[self.KEY_N_SCORE_SIG_MIN]
+                            ):
+                                kjtifdict[self.KEY_N_SCORE_SIG_MIN] = tif[
+                                    self.KEY_CP_N_SCORE
+                                ]
+                            elif (
+                                tif[self.KEY_CP_N_SCORE]
+                                > kjtifdict[self.KEY_N_SCORE_SIG_MAX]
+                            ):
+                                kjtifdict[self.KEY_N_SCORE_SIG_MAX] = tif[
+                                    self.KEY_CP_N_SCORE
+                                ]
+
+                            kjtifdict[self.KEY_N_SCORE_SIG_MEAN].append(
+                                tif[self.KEY_CP_N_SCORE]
+                            )
+
+                            temp = abs(tif[self.KEY_CP_N_SCORE])
+
+                            if temp < kdict[self.KEY_N_SCORE_ABS_MIN]:
+                                kdict[self.KEY_N_SCORE_ABS_MIN] = temp
+
+                            if temp < jdict[self.KEY_N_SCORE_ABS_MIN]:
+                                jdict[self.KEY_N_SCORE_ABS_MIN] = temp
+
+                            if temp < kjtifdict[self.KEY_N_SCORE_ABS_MIN]:
+                                kjtifdict[self.KEY_N_SCORE_ABS_MIN] = temp
+
+            # Downscaled means and stds for classes
             for k, kdict in self.classes.items():
-                temp = np.array(kdict[self.KEY_C_TIF_T_MEAN])
-                kdict[self.KEY_C_TIF_T_MEAN] = temp.mean().item()
-                kdict[self.KEY_C_TIF_T_STD] = np.std(
-                    temp, mean=kdict[self.KEY_C_TIF_T_MEAN], ddof=0
+
+                temp = np.array(kdict[self.KEY_N_T_MEAN])
+                kdict[self.KEY_N_T_MEAN] = temp.mean().item()
+                kdict[self.KEY_N_T_STD] = np.std(
+                    temp, mean=kdict[self.KEY_N_T_MEAN], ddof=0
                 ).item()
 
-                temp = np.array(kdict[self.KEY_C_TIF_I_MEAN])
-                kdict[self.KEY_C_TIF_I_MEAN] = temp.mean().item()
-                kdict[self.KEY_C_TIF_I_STD] = np.std(
-                    temp, mean=kdict[self.KEY_C_TIF_I_MEAN], ddof=0
+                temp = np.array(kdict[self.KEY_N_I_MEAN])
+                kdict[self.KEY_N_I_MEAN] = temp.mean().item()
+                kdict[self.KEY_N_I_STD] = np.std(
+                    temp, mean=kdict[self.KEY_N_I_MEAN], ddof=0
                 ).item()
 
-                temp = np.array(kdict[self.KEY_C_TIF_F_MEAN])
-                kdict[self.KEY_C_TIF_F_MEAN] = temp.mean().item()
-                kdict[self.KEY_C_TIF_F_STD] = np.std(
-                    temp, mean=kdict[self.KEY_C_TIF_F_MEAN], ddof=0
+                temp = np.array(kdict[self.KEY_N_F_MEAN])
+                kdict[self.KEY_N_F_MEAN] = temp.mean().item()
+                kdict[self.KEY_N_F_STD] = np.std(
+                    temp, mean=kdict[self.KEY_N_F_MEAN], ddof=0
                 ).item()
 
-                temp = np.array(kdict[self.KEY_C_TIF_SCORE_MEAN])
-                kdict[self.KEY_C_TIF_SCORE_MEAN] = temp.mean().item()
-                kdict[self.KEY_C_TIF_SCORE_STD] = np.std(
-                    temp, mean=kdict[self.KEY_C_TIF_SCORE_MEAN], ddof=0
+                temp = np.array(kdict[self.KEY_N_SCORE_SIG_MEAN])
+                kdict[self.KEY_N_SCORE_SIG_MEAN] = temp.mean().item()
+                kdict[self.KEY_N_SCORE_SIG_STD] = np.std(
+                    temp, mean=kdict[self.KEY_N_SCORE_SIG_MEAN], ddof=0
                 ).item()
 
-            # Calculation of downscaled feature means and stds
+                temp = np.abs(temp)
+                kdict[self.KEY_N_SCORE_ABS_MEAN] = temp.mean().item()
+                kdict[self.KEY_N_SCORE_ABS_STD] = np.std(
+                    temp, mean=kdict[self.KEY_N_SCORE_ABS_MEAN], ddof=0
+                ).item()
+
+                kdict[self.KEY_N_SCORE_ABS_MAX] = max(
+                    abs(kdict[self.KEY_N_SCORE_SIG_MIN]),
+                    abs(kdict[self.KEY_N_SCORE_SIG_MAX]),
+                )
+
+                # Downscaled means and stds for class features
+                for j, kjtifdict in self.class_features[k].items():
+
+                    temp = np.array(kjtifdict[self.KEY_N_T_MEAN])
+                    kjtifdict[self.KEY_N_T_MEAN] = temp.mean().item()
+                    kjtifdict[self.KEY_N_T_STD] = np.std(
+                        temp, mean=kjtifdict[self.KEY_N_T_MEAN], ddof=0
+                    ).item()
+
+                    temp = np.array(kjtifdict[self.KEY_N_I_MEAN])
+                    kjtifdict[self.KEY_N_I_MEAN] = temp.mean().item()
+                    kjtifdict[self.KEY_N_I_STD] = np.std(
+                        temp, mean=kjtifdict[self.KEY_N_I_MEAN], ddof=0
+                    ).item()
+
+                    temp = np.array(kjtifdict[self.KEY_N_F_MEAN])
+                    kjtifdict[self.KEY_N_F_MEAN] = temp.mean().item()
+                    kjtifdict[self.KEY_N_F_STD] = np.std(
+                        temp, mean=kjtifdict[self.KEY_N_F_MEAN], ddof=0
+                    ).item()
+
+                    temp = np.array(kjtifdict[self.KEY_N_SCORE_SIG_MEAN])
+                    kjtifdict[self.KEY_N_SCORE_SIG_MEAN] = temp.mean().item()
+                    kjtifdict[self.KEY_N_SCORE_SIG_STD] = np.std(
+                        temp, mean=kjtifdict[self.KEY_N_SCORE_SIG_MEAN], ddof=0
+                    ).item()
+
+                    temp = np.abs(temp)
+                    kjtifdict[self.KEY_N_SCORE_ABS_MEAN] = temp.mean().item()
+                    kjtifdict[self.KEY_N_SCORE_ABS_STD] = np.std(
+                        temp, mean=kjtifdict[self.KEY_N_SCORE_ABS_MEAN], ddof=0
+                    ).item()
+
+                    kjtifdict[self.KEY_N_SCORE_ABS_MAX] = max(
+                        abs(kjtifdict[self.KEY_N_SCORE_SIG_MIN]),
+                        abs(kjtifdict[self.KEY_N_SCORE_SIG_MAX]),
+                    )
+
+            # Downscaled means and stds for features
             for j, jdict in self.features.items():
-                temp = np.array(jdict[self.KEY_F_TIF_T_MEAN])
-                jdict[self.KEY_F_TIF_T_MEAN] = temp.mean().item()
-                jdict[self.KEY_F_TIF_T_STD] = np.std(
-                    temp, mean=jdict[self.KEY_F_TIF_T_MEAN], ddof=0
+
+                temp = np.array(jdict[self.KEY_N_T_MEAN])
+                jdict[self.KEY_N_T_MEAN] = temp.mean().item()
+                jdict[self.KEY_N_T_STD] = np.std(
+                    temp, mean=jdict[self.KEY_N_T_MEAN], ddof=0
                 ).item()
 
-                temp = np.array(jdict[self.KEY_F_TIF_I_MEAN])
-                jdict[self.KEY_F_TIF_I_MEAN] = temp.mean().item()
-                jdict[self.KEY_F_TIF_I_STD] = np.std(
-                    temp, mean=jdict[self.KEY_F_TIF_I_MEAN], ddof=0
+                temp = np.array(jdict[self.KEY_N_I_MEAN])
+                jdict[self.KEY_N_I_MEAN] = temp.mean().item()
+                jdict[self.KEY_N_I_STD] = np.std(
+                    temp, mean=jdict[self.KEY_N_I_MEAN], ddof=0
                 ).item()
 
-                temp = np.array(jdict[self.KEY_F_TIF_F_MEAN])
-                jdict[self.KEY_F_TIF_F_MEAN] = temp.mean().item()
-                jdict[self.KEY_F_TIF_F_STD] = np.std(
-                    temp, mean=jdict[self.KEY_F_TIF_F_MEAN], ddof=0
+                temp = np.array(jdict[self.KEY_N_F_MEAN])
+                jdict[self.KEY_N_F_MEAN] = temp.mean().item()
+                jdict[self.KEY_N_F_STD] = np.std(
+                    temp, mean=jdict[self.KEY_N_F_MEAN], ddof=0
                 ).item()
 
-                temp = np.array(jdict[self.KEY_F_TIF_SCORE_MEAN])
-                jdict[self.KEY_F_TIF_SCORE_MEAN] = temp.mean().item()
-                jdict[self.KEY_F_TIF_SCORE_STD] = np.std(
-                    temp, mean=jdict[self.KEY_F_TIF_SCORE_MEAN], ddof=0
+                temp = np.array(jdict[self.KEY_N_SCORE_SIG_MEAN])
+                jdict[self.KEY_N_SCORE_SIG_MEAN] = temp.mean().item()
+                jdict[self.KEY_N_SCORE_SIG_STD] = np.std(
+                    temp, mean=jdict[self.KEY_N_SCORE_SIG_MEAN], ddof=0
                 ).item()
+
+                temp = np.abs(temp)
+                jdict[self.KEY_N_SCORE_ABS_MEAN] = temp.mean().item()
+                jdict[self.KEY_N_SCORE_ABS_STD] = np.std(
+                    temp, mean=jdict[self.KEY_N_SCORE_ABS_MEAN], ddof=0
+                ).item()
+
+                jdict[self.KEY_N_SCORE_ABS_MAX] = max(
+                    abs(jdict[self.KEY_N_SCORE_SIG_MIN]),
+                    abs(jdict[self.KEY_N_SCORE_SIG_MAX]),
+                )
 
         # ------------------------------
 
@@ -1441,7 +1984,7 @@ class ModelCard(Card):
         if self._downscaling == 1:
             # Without downscaling
 
-            if is_standalone:
+            if dict_is_standalone:
                 # Without downscaling, using a standalone 'class_regions' dict
 
                 for r, rdict in self.regions.items():
@@ -1496,7 +2039,7 @@ class ModelCard(Card):
         else:
             # With downscaling
 
-            if is_standalone:
+            if dict_is_standalone:
                 # With downscaling, using a standalone 'class_regions' dict
 
                 for k, krdict in X_class_regions.items():
@@ -1590,14 +2133,14 @@ class ModelCard(Card):
         self,
         base_regions,
         model,
-        cnames,
-        is_classification,
         quantity,
+        cnames,
+        y_is_classification,
     ):
 
         if not callable(model):
             raise ValueError(
-                "The 'model' argument must be a callable function"
+                "The 'model_fn' argument must be a callable function"
                 + " that returns predictions for a 2D array-like of data instances"
             )
 
@@ -1609,7 +2152,7 @@ class ModelCard(Card):
             ybase = model(Xbase)
         except Exception as e:
             raise ValueError(
-                "The 'model' function had an error when called"
+                "The 'model_fn' function had an error when called"
                 + " with a 2D array-like of the base data instances"
             ) from e
 
@@ -1617,12 +2160,12 @@ class ModelCard(Card):
             ybase = np.array(ybase, copy=None, ndmin=1)
         except Exception as e:
             raise TypeError(
-                "The 'model' function must return a 1D array-like of predictions in the (n_rows, ) shape"
+                "The 'model_fn' function must return a 1D array-like of predictions in the (n_rows, ) shape"
             ) from e
 
         if len(ybase.shape) != 1 or ybase.shape[0] != len(Xbase):
             raise TypeError(
-                "The 'model' function must return a 1D array-like of predictions in the (n_rows, ) shape,"
+                "The 'model_fn' function must return a 1D array-like of predictions in the (n_rows, ) shape,"
                 + " where n_rows matches the input 2D array-like"
             )
 
@@ -1636,14 +2179,14 @@ class ModelCard(Card):
 
         if len(Xgen) != len(gen_regions) * quantity:
             raise ValueError(
-                "The 'quantity' argument has a value that is not supported yet"
+                "The 'model_gen_quantity' argument has a value that is not supported yet"
             )
 
         try:
             ygen = model(Xgen)
         except Exception as e:
             raise ValueError(
-                "The 'model' function had an error when called"
+                "The 'model_fn' function had an error when called"
                 + " with a 2D array-like of generated data instances"
             ) from e
 
@@ -1651,18 +2194,18 @@ class ModelCard(Card):
             ygen = np.array(ygen, copy=None, ndmin=1)
         except Exception as e:
             raise TypeError(
-                "The 'model' function must return a 1D array-like of predictions in the (n_rows, ) shape"
+                "The 'model_fn' function must return a 1D array-like of predictions in the (n_rows, ) shape"
             ) from e
 
         if len(ygen.shape) != 1 or ygen.shape[0] != len(Xgen):
             raise TypeError(
-                "The 'model' function must return a 1D array-like of predictions in the (n_rows, ) shape,"
+                "The 'model_fn' function must return a 1D array-like of predictions in the (n_rows, ) shape,"
                 + " where n_rows matches the input 2D array-like"
             )
 
         # ------------------------------
 
-        if is_classification:
+        if y_is_classification:
             # For classification tasks
             try:
                 ynames, ybase, ycounts = np.unique(
@@ -1670,7 +2213,7 @@ class ModelCard(Card):
                 )
             except Exception as e:
                 raise TypeError(
-                    "The 'model' function must return a 1D array-like of predictions in the (n_rows, ) shape"
+                    "The 'model_fn' function must return a 1D array-like of predictions in the (n_rows, ) shape"
                 ) from e
 
             ybase = ybase.astype(int)
@@ -1681,7 +2224,7 @@ class ModelCard(Card):
                 )
             except Exception as e:
                 raise TypeError(
-                    "The 'model' function must return a 1D array-like of predictions in the (n_rows, ) shape"
+                    "The 'model_fn' function must return a 1D array-like of predictions in the (n_rows, ) shape"
                 ) from e
 
             ygen = ygen.astype(int)
@@ -1692,19 +2235,19 @@ class ModelCard(Card):
                     cnames = [str(item.item()) for item in ynames]
                 except Exception as e:
                     raise TypeError(
-                        "The 'model' function must return adequate predictions or class names"
+                        "The 'model_fn' function must return adequate predictions or class names"
                     ) from e
 
                 try:
                     cgennames = [str(item.item()) for item in ygennames]
                 except Exception as e:
                     raise TypeError(
-                        "The 'model' function must return adequate predictions or class names"
+                        "The 'model_fn' function must return adequate predictions or class names"
                     ) from e
 
                 if cnames != cgennames:
                     raise ValueError(
-                        "The 'model' function assigned the generated data instances"
+                        "The 'model_fn' function assigned the generated data instances"
                         + " to different labels than the original data instances"
                         + " . This is not supported yet"
                     )
@@ -1715,12 +2258,12 @@ class ModelCard(Card):
                     raise ValueError(
                         "The 'cnames' argument must be an array-like"
                         + " of class names in the (n_classes, ) shape,"
-                        + " where n_classes matches the 'model' function"
+                        + " where n_classes matches the 'model_fn' function"
                     )
 
                 if len(ynames) != len(ygennames):
                     raise ValueError(
-                        "The 'model' function assigned the generated data instances"
+                        "The 'model_fn' function assigned the generated data instances"
                         + " to different labels than the original data instances"
                         + " . This is not supported yet"
                     )
@@ -1754,7 +2297,7 @@ class ModelCard(Card):
                 )
             except Exception as e:
                 raise TypeError(
-                    "The 'model' function must predict continuous values when 'classification'=False"
+                    "The 'model_fn' function must predict continuous values when 'classification'=False"
                 ) from e
 
             try:
@@ -1767,7 +2310,7 @@ class ModelCard(Card):
                 )
             except Exception as e:
                 raise TypeError(
-                    "The 'model' function must predict continuous values when 'classification'=False"
+                    "The 'model_fn' function must predict continuous values when 'classification'=False"
                 ) from e
 
             ygennames, ygencounts = np.unique(ygen, return_counts=True, sorted=True)
@@ -1796,33 +2339,59 @@ class ModelCard(Card):
             kdict[self.KEY_C_MIN_R] = self._max_region
             kdict[self.KEY_C_MAX_R] = self._min_region
 
-            kdict[self.KEY_C_TIF_T_MIN] = 1.0
-            kdict[self.KEY_C_TIF_T_MAX] = 0.0
-            kdict[self.KEY_C_TIF_T_MEAN] = []
-            kdict[self.KEY_C_TIF_I_MIN] = 1.0
-            kdict[self.KEY_C_TIF_I_MAX] = 0.0
-            kdict[self.KEY_C_TIF_I_MEAN] = []
-            kdict[self.KEY_C_TIF_F_MIN] = 1.0
-            kdict[self.KEY_C_TIF_F_MAX] = 0.0
-            kdict[self.KEY_C_TIF_F_MEAN] = []
-            kdict[self.KEY_C_TIF_SCORE_MIN] = 1.0
-            kdict[self.KEY_C_TIF_SCORE_MAX] = 0.0
-            kdict[self.KEY_C_TIF_SCORE_MEAN] = []
+            kdict[self.KEY_N_T_MIN] = 1.0
+            kdict[self.KEY_N_T_MAX] = 0.0
+            kdict[self.KEY_N_T_MEAN] = []
+            kdict[self.KEY_N_I_MIN] = 1.0
+            kdict[self.KEY_N_I_MAX] = 0.0
+            kdict[self.KEY_N_I_MEAN] = []
+            kdict[self.KEY_N_F_MIN] = 1.0
+            kdict[self.KEY_N_F_MAX] = 0.0
+            kdict[self.KEY_N_F_MEAN] = []
+            kdict[self.KEY_N_SCORE_SIG_MIN] = 1.0
+            kdict[self.KEY_N_SCORE_SIG_MAX] = -1.0
+            kdict[self.KEY_N_SCORE_SIG_MEAN] = []
+            kdict[self.KEY_N_SCORE_ABS_MIN] = 1.0
 
         for j, jdict in self.features.items():
 
-            jdict[self.KEY_F_TIF_T_MIN] = 1.0
-            jdict[self.KEY_F_TIF_T_MAX] = 0.0
-            jdict[self.KEY_F_TIF_T_MEAN] = []
-            jdict[self.KEY_F_TIF_I_MIN] = 1.0
-            jdict[self.KEY_F_TIF_I_MAX] = 0.0
-            jdict[self.KEY_F_TIF_I_MEAN] = []
-            jdict[self.KEY_F_TIF_F_MIN] = 1.0
-            jdict[self.KEY_F_TIF_F_MAX] = 0.0
-            jdict[self.KEY_F_TIF_F_MEAN] = []
-            jdict[self.KEY_F_TIF_SCORE_MIN] = 1.0
-            jdict[self.KEY_F_TIF_SCORE_MAX] = 0.0
-            jdict[self.KEY_F_TIF_SCORE_MEAN] = []
+            jdict[self.KEY_N_T_MIN] = 1.0
+            jdict[self.KEY_N_T_MAX] = 0.0
+            jdict[self.KEY_N_T_MEAN] = []
+            jdict[self.KEY_N_I_MIN] = 1.0
+            jdict[self.KEY_N_I_MAX] = 0.0
+            jdict[self.KEY_N_I_MEAN] = []
+            jdict[self.KEY_N_F_MIN] = 1.0
+            jdict[self.KEY_N_F_MAX] = 0.0
+            jdict[self.KEY_N_F_MEAN] = []
+            jdict[self.KEY_N_SCORE_SIG_MIN] = 1.0
+            jdict[self.KEY_N_SCORE_SIG_MAX] = -1.0
+            jdict[self.KEY_N_SCORE_SIG_MEAN] = []
+            jdict[self.KEY_N_SCORE_ABS_MIN] = 1.0
+
+        # ------------------------------
+
+        self.class_features = {
+            k: {
+                j: {
+                    self.KEY_N_T_MIN: 1.0,
+                    self.KEY_N_T_MAX: 0.0,
+                    self.KEY_N_T_MEAN: [],
+                    self.KEY_N_I_MIN: 1.0,
+                    self.KEY_N_I_MAX: 0.0,
+                    self.KEY_N_I_MEAN: [],
+                    self.KEY_N_F_MIN: 1.0,
+                    self.KEY_N_F_MAX: 0.0,
+                    self.KEY_N_F_MEAN: [],
+                    self.KEY_N_SCORE_SIG_MIN: 1.0,
+                    self.KEY_N_SCORE_SIG_MAX: -1.0,
+                    self.KEY_N_SCORE_SIG_MEAN: [],
+                    self.KEY_N_SCORE_ABS_MIN: 1.0,
+                }
+                for j in self.features
+            }
+            for k in self.classes
+        }
 
         # ------------------------------
 
@@ -1904,23 +2473,27 @@ class ModelCard(Card):
                     # Temporary value stored in T, to be safely used for I and F: (p int k)
                     if p in kjpdict[j]:
                         while p != 0:
-                            kjpdict[j][p][self.KEY_CP_TIF_T] += 1
+                            kjpdict[j][p][self.KEY_CP_N_T] += 1
                             p = p // 10
 
                     else:
                         while p != 0:
                             if p in kjpdict[j]:
-                                kjpdict[j][p][self.KEY_CP_TIF_T] += 1
+                                kjpdict[j][p][self.KEY_CP_N_T] += 1
                             else:
-                                kjpdict[j][p] = {self.KEY_CP_TIF_T: 1}
+                                kjpdict[j][p] = {self.KEY_CP_N_T: 1}
                             p = p // 10
 
+            # ------------------------------
+
             for j, jdict in self.features.items():
+                kjtifdict = self.class_features[k][j]
+
                 for p, pdict in kjpdict[j].items():
 
                     # I = Indeterminacy = (Np int k') / Np
                     # Calculated via: (Np - (Np int k)) / Np
-                    pdict[self.KEY_CP_TIF_I] = 0.0
+                    pdict[self.KEY_CP_N_I] = 0.0
                     divisor = 0
 
                     for temp in (
@@ -1928,165 +2501,272 @@ class ModelCard(Card):
                         p + 2 if p % 10 == self.BIN_9 else p + 1,
                     ):
                         if temp in self.projections[j]:
-                            pdict[self.KEY_CP_TIF_I] += self.projections[j][temp][
+                            pdict[self.KEY_CP_N_I] += self.projections[j][temp][
                                 self.KEY_P_COUNT_R
                             ]
                             divisor += self.projections[j][temp][self.KEY_P_COUNT_R]
 
                             if temp in kjpdict[j]:
-                                pdict[self.KEY_CP_TIF_I] -= kjpdict[j][temp][
-                                    self.KEY_CP_TIF_T
+                                pdict[self.KEY_CP_N_I] -= kjpdict[j][temp][
+                                    self.KEY_CP_N_T
                                 ]
 
                     if divisor != 0:
-                        pdict[self.KEY_CP_TIF_I] /= divisor
+                        pdict[self.KEY_CP_N_I] /= divisor
 
-                    if pdict[self.KEY_CP_TIF_I] < kdict[self.KEY_C_TIF_I_MIN]:
-                        kdict[self.KEY_C_TIF_I_MIN] = pdict[self.KEY_CP_TIF_I]
+                    if pdict[self.KEY_CP_N_I] < kdict[self.KEY_N_I_MIN]:
+                        kdict[self.KEY_N_I_MIN] = pdict[self.KEY_CP_N_I]
 
-                    elif pdict[self.KEY_CP_TIF_I] > kdict[self.KEY_C_TIF_I_MAX]:
-                        kdict[self.KEY_C_TIF_I_MAX] = pdict[self.KEY_CP_TIF_I]
+                    elif pdict[self.KEY_CP_N_I] > kdict[self.KEY_N_I_MAX]:
+                        kdict[self.KEY_N_I_MAX] = pdict[self.KEY_CP_N_I]
 
-                    kdict[self.KEY_C_TIF_I_MEAN].append(pdict[self.KEY_CP_TIF_I])
+                    kdict[self.KEY_N_I_MEAN].append(pdict[self.KEY_CP_N_I])
 
-                    if pdict[self.KEY_CP_TIF_I] < jdict[self.KEY_F_TIF_I_MIN]:
-                        jdict[self.KEY_F_TIF_I_MIN] = pdict[self.KEY_CP_TIF_I]
+                    if pdict[self.KEY_CP_N_I] < jdict[self.KEY_N_I_MIN]:
+                        jdict[self.KEY_N_I_MIN] = pdict[self.KEY_CP_N_I]
 
-                    elif pdict[self.KEY_CP_TIF_I] > jdict[self.KEY_F_TIF_I_MAX]:
-                        jdict[self.KEY_F_TIF_I_MAX] = pdict[self.KEY_CP_TIF_I]
+                    elif pdict[self.KEY_CP_N_I] > jdict[self.KEY_N_I_MAX]:
+                        jdict[self.KEY_N_I_MAX] = pdict[self.KEY_CP_N_I]
 
-                    jdict[self.KEY_F_TIF_I_MEAN].append(pdict[self.KEY_CP_TIF_I])
+                    jdict[self.KEY_N_I_MEAN].append(pdict[self.KEY_CP_N_I])
+
+                    if pdict[self.KEY_CP_N_I] < kjtifdict[self.KEY_N_I_MIN]:
+                        kjtifdict[self.KEY_N_I_MIN] = pdict[self.KEY_CP_N_I]
+
+                    elif pdict[self.KEY_CP_N_I] > kjtifdict[self.KEY_N_I_MAX]:
+                        kjtifdict[self.KEY_N_I_MAX] = pdict[self.KEY_CP_N_I]
+
+                    kjtifdict[self.KEY_N_I_MEAN].append(pdict[self.KEY_CP_N_I])
 
                     # F = Falsity = (p int k') / k'
                     # Calculated via: (p - (p int k)) / (total - k)
-                    pdict[self.KEY_CP_TIF_F] = (
+                    pdict[self.KEY_CP_N_F] = (
                         self.projections[j][p][self.KEY_P_COUNT_R]
-                        - pdict[self.KEY_CP_TIF_T]
+                        - pdict[self.KEY_CP_N_T]
                     )
                     divisor = self.info[self.KEY_I_COUNT_R] - kdict[self.KEY_C_COUNT_R]
 
                     if divisor != 0:
-                        pdict[self.KEY_CP_TIF_F] /= divisor
+                        pdict[self.KEY_CP_N_F] /= divisor
 
-                    if pdict[self.KEY_CP_TIF_F] < kdict[self.KEY_C_TIF_F_MIN]:
-                        kdict[self.KEY_C_TIF_F_MIN] = pdict[self.KEY_CP_TIF_F]
+                    if pdict[self.KEY_CP_N_F] < kdict[self.KEY_N_F_MIN]:
+                        kdict[self.KEY_N_F_MIN] = pdict[self.KEY_CP_N_F]
 
-                    elif pdict[self.KEY_CP_TIF_F] > kdict[self.KEY_C_TIF_F_MAX]:
-                        kdict[self.KEY_C_TIF_F_MAX] = pdict[self.KEY_CP_TIF_F]
+                    elif pdict[self.KEY_CP_N_F] > kdict[self.KEY_N_F_MAX]:
+                        kdict[self.KEY_N_F_MAX] = pdict[self.KEY_CP_N_F]
 
-                    kdict[self.KEY_C_TIF_F_MEAN].append(pdict[self.KEY_CP_TIF_F])
+                    kdict[self.KEY_N_F_MEAN].append(pdict[self.KEY_CP_N_F])
 
-                    if pdict[self.KEY_CP_TIF_F] < jdict[self.KEY_F_TIF_F_MIN]:
-                        jdict[self.KEY_F_TIF_F_MIN] = pdict[self.KEY_CP_TIF_F]
+                    if pdict[self.KEY_CP_N_F] < jdict[self.KEY_N_F_MIN]:
+                        jdict[self.KEY_N_F_MIN] = pdict[self.KEY_CP_N_F]
 
-                    elif pdict[self.KEY_CP_TIF_F] > jdict[self.KEY_F_TIF_F_MAX]:
-                        jdict[self.KEY_F_TIF_F_MAX] = pdict[self.KEY_CP_TIF_F]
+                    elif pdict[self.KEY_CP_N_F] > jdict[self.KEY_N_F_MAX]:
+                        jdict[self.KEY_N_F_MAX] = pdict[self.KEY_CP_N_F]
 
-                    jdict[self.KEY_F_TIF_F_MEAN].append(pdict[self.KEY_CP_TIF_F])
+                    jdict[self.KEY_N_F_MEAN].append(pdict[self.KEY_CP_N_F])
+
+                    if pdict[self.KEY_CP_N_F] < kjtifdict[self.KEY_N_F_MIN]:
+                        kjtifdict[self.KEY_N_F_MIN] = pdict[self.KEY_CP_N_F]
+
+                    elif pdict[self.KEY_CP_N_F] > kjtifdict[self.KEY_N_F_MAX]:
+                        kjtifdict[self.KEY_N_F_MAX] = pdict[self.KEY_CP_N_F]
+
+                    kjtifdict[self.KEY_N_F_MEAN].append(pdict[self.KEY_CP_N_F])
+
+            # ------------------------------
 
             for j, jdict in self.features.items():
+                kjtifdict = self.class_features[k][j]
+
                 for p, pdict in kjpdict[j].items():
 
                     # T = Truth = (p int k) / p
                     # Only calculated after temporary value was safely used for I and F
-                    pdict[self.KEY_CP_TIF_T] /= self.projections[j][p][
-                        self.KEY_P_COUNT_R
-                    ]
+                    pdict[self.KEY_CP_N_T] /= self.projections[j][p][self.KEY_P_COUNT_R]
 
-                    if pdict[self.KEY_CP_TIF_T] < kdict[self.KEY_C_TIF_T_MIN]:
-                        kdict[self.KEY_C_TIF_T_MIN] = pdict[self.KEY_CP_TIF_T]
+                    if pdict[self.KEY_CP_N_T] < kdict[self.KEY_N_T_MIN]:
+                        kdict[self.KEY_N_T_MIN] = pdict[self.KEY_CP_N_T]
 
-                    elif pdict[self.KEY_CP_TIF_T] > kdict[self.KEY_C_TIF_T_MAX]:
-                        kdict[self.KEY_C_TIF_T_MAX] = pdict[self.KEY_CP_TIF_T]
+                    elif pdict[self.KEY_CP_N_T] > kdict[self.KEY_N_T_MAX]:
+                        kdict[self.KEY_N_T_MAX] = pdict[self.KEY_CP_N_T]
 
-                    kdict[self.KEY_C_TIF_T_MEAN].append(pdict[self.KEY_CP_TIF_T])
+                    kdict[self.KEY_N_T_MEAN].append(pdict[self.KEY_CP_N_T])
 
-                    if pdict[self.KEY_CP_TIF_T] < jdict[self.KEY_F_TIF_T_MIN]:
-                        jdict[self.KEY_F_TIF_T_MIN] = pdict[self.KEY_CP_TIF_T]
+                    if pdict[self.KEY_CP_N_T] < jdict[self.KEY_N_T_MIN]:
+                        jdict[self.KEY_N_T_MIN] = pdict[self.KEY_CP_N_T]
 
-                    elif pdict[self.KEY_CP_TIF_T] > jdict[self.KEY_F_TIF_T_MAX]:
-                        jdict[self.KEY_F_TIF_T_MAX] = pdict[self.KEY_CP_TIF_T]
+                    elif pdict[self.KEY_CP_N_T] > jdict[self.KEY_N_T_MAX]:
+                        jdict[self.KEY_N_T_MAX] = pdict[self.KEY_CP_N_T]
 
-                    jdict[self.KEY_F_TIF_T_MEAN].append(pdict[self.KEY_CP_TIF_T])
+                    jdict[self.KEY_N_T_MEAN].append(pdict[self.KEY_CP_N_T])
+
+                    if pdict[self.KEY_CP_N_T] < kjtifdict[self.KEY_N_T_MIN]:
+                        kjtifdict[self.KEY_N_T_MIN] = pdict[self.KEY_CP_N_T]
+
+                    elif pdict[self.KEY_CP_N_T] > kjtifdict[self.KEY_N_T_MAX]:
+                        kjtifdict[self.KEY_N_T_MAX] = pdict[self.KEY_CP_N_T]
+
+                    kjtifdict[self.KEY_N_T_MEAN].append(pdict[self.KEY_CP_N_T])
 
                     # Final Score = (T - F) * (1 - I)
-                    pdict[self.KEY_CP_TIF_SCORE] = (
-                        pdict[self.KEY_CP_TIF_T] - pdict[self.KEY_CP_TIF_F]
-                    ) * (1 - pdict[self.KEY_CP_TIF_I])
+                    pdict[self.KEY_CP_N_SCORE] = (
+                        pdict[self.KEY_CP_N_T] - pdict[self.KEY_CP_N_F]
+                    ) * (1 - pdict[self.KEY_CP_N_I])
 
-                    if pdict[self.KEY_CP_TIF_SCORE] < kdict[self.KEY_C_TIF_SCORE_MIN]:
-                        kdict[self.KEY_C_TIF_SCORE_MIN] = pdict[self.KEY_CP_TIF_SCORE]
+                    if pdict[self.KEY_CP_N_SCORE] < kdict[self.KEY_N_SCORE_SIG_MIN]:
+                        kdict[self.KEY_N_SCORE_SIG_MIN] = pdict[self.KEY_CP_N_SCORE]
 
-                    elif pdict[self.KEY_CP_TIF_SCORE] > kdict[self.KEY_C_TIF_SCORE_MAX]:
-                        kdict[self.KEY_C_TIF_SCORE_MAX] = pdict[self.KEY_CP_TIF_SCORE]
+                    elif pdict[self.KEY_CP_N_SCORE] > kdict[self.KEY_N_SCORE_SIG_MAX]:
+                        kdict[self.KEY_N_SCORE_SIG_MAX] = pdict[self.KEY_CP_N_SCORE]
 
-                    kdict[self.KEY_C_TIF_SCORE_MEAN].append(
-                        pdict[self.KEY_CP_TIF_SCORE]
+                    kdict[self.KEY_N_SCORE_SIG_MEAN].append(pdict[self.KEY_CP_N_SCORE])
+
+                    if pdict[self.KEY_CP_N_SCORE] < jdict[self.KEY_N_SCORE_SIG_MIN]:
+                        jdict[self.KEY_N_SCORE_SIG_MIN] = pdict[self.KEY_CP_N_SCORE]
+
+                    elif pdict[self.KEY_CP_N_SCORE] > jdict[self.KEY_N_SCORE_SIG_MAX]:
+                        jdict[self.KEY_N_SCORE_SIG_MAX] = pdict[self.KEY_CP_N_SCORE]
+
+                    jdict[self.KEY_N_SCORE_SIG_MEAN].append(pdict[self.KEY_CP_N_SCORE])
+
+                    if pdict[self.KEY_CP_N_SCORE] < kjtifdict[self.KEY_N_SCORE_SIG_MIN]:
+                        kjtifdict[self.KEY_N_SCORE_SIG_MIN] = pdict[self.KEY_CP_N_SCORE]
+
+                    elif (
+                        pdict[self.KEY_CP_N_SCORE] > kjtifdict[self.KEY_N_SCORE_SIG_MAX]
+                    ):
+                        kjtifdict[self.KEY_N_SCORE_SIG_MAX] = pdict[self.KEY_CP_N_SCORE]
+
+                    kjtifdict[self.KEY_N_SCORE_SIG_MEAN].append(
+                        pdict[self.KEY_CP_N_SCORE]
                     )
 
-                    if pdict[self.KEY_CP_TIF_SCORE] < jdict[self.KEY_F_TIF_SCORE_MIN]:
-                        jdict[self.KEY_F_TIF_SCORE_MIN] = pdict[self.KEY_CP_TIF_SCORE]
+                    temp = abs(pdict[self.KEY_CP_N_SCORE])
 
-                    elif pdict[self.KEY_CP_TIF_SCORE] > jdict[self.KEY_F_TIF_SCORE_MAX]:
-                        jdict[self.KEY_F_TIF_SCORE_MAX] = pdict[self.KEY_CP_TIF_SCORE]
+                    if temp < kdict[self.KEY_N_SCORE_ABS_MIN]:
+                        kdict[self.KEY_N_SCORE_ABS_MIN] = temp
 
-                    jdict[self.KEY_F_TIF_SCORE_MEAN].append(
-                        pdict[self.KEY_CP_TIF_SCORE]
-                    )
+                    if temp < jdict[self.KEY_N_SCORE_ABS_MIN]:
+                        jdict[self.KEY_N_SCORE_ABS_MIN] = temp
+
+                    if temp < kjtifdict[self.KEY_N_SCORE_ABS_MIN]:
+                        kjtifdict[self.KEY_N_SCORE_ABS_MIN] = temp
 
         # ------------------------------
 
+        # Calculation of means and stds for classes
         for k, kdict in self.classes.items():
-            # Overall class means and stds
-            temp = np.array(kdict[self.KEY_C_TIF_T_MEAN])
-            kdict[self.KEY_C_TIF_T_MEAN] = temp.mean().item()
-            kdict[self.KEY_C_TIF_T_STD] = np.std(
-                temp, mean=kdict[self.KEY_C_TIF_T_MEAN], ddof=0
+
+            temp = np.array(kdict[self.KEY_N_T_MEAN])
+            kdict[self.KEY_N_T_MEAN] = temp.mean().item()
+            kdict[self.KEY_N_T_STD] = np.std(
+                temp, mean=kdict[self.KEY_N_T_MEAN], ddof=0
             ).item()
 
-            temp = np.array(kdict[self.KEY_C_TIF_I_MEAN])
-            kdict[self.KEY_C_TIF_I_MEAN] = temp.mean().item()
-            kdict[self.KEY_C_TIF_I_STD] = np.std(
-                temp, mean=kdict[self.KEY_C_TIF_I_MEAN], ddof=0
+            temp = np.array(kdict[self.KEY_N_I_MEAN])
+            kdict[self.KEY_N_I_MEAN] = temp.mean().item()
+            kdict[self.KEY_N_I_STD] = np.std(
+                temp, mean=kdict[self.KEY_N_I_MEAN], ddof=0
             ).item()
 
-            temp = np.array(kdict[self.KEY_C_TIF_F_MEAN])
-            kdict[self.KEY_C_TIF_F_MEAN] = temp.mean().item()
-            kdict[self.KEY_C_TIF_F_STD] = np.std(
-                temp, mean=kdict[self.KEY_C_TIF_F_MEAN], ddof=0
+            temp = np.array(kdict[self.KEY_N_F_MEAN])
+            kdict[self.KEY_N_F_MEAN] = temp.mean().item()
+            kdict[self.KEY_N_F_STD] = np.std(
+                temp, mean=kdict[self.KEY_N_F_MEAN], ddof=0
             ).item()
 
-            temp = np.array(kdict[self.KEY_C_TIF_SCORE_MEAN])
-            kdict[self.KEY_C_TIF_SCORE_MEAN] = temp.mean().item()
-            kdict[self.KEY_C_TIF_SCORE_STD] = np.std(
-                temp, mean=kdict[self.KEY_C_TIF_SCORE_MEAN], ddof=0
+            temp = np.array(kdict[self.KEY_N_SCORE_SIG_MEAN])
+            kdict[self.KEY_N_SCORE_SIG_MEAN] = temp.mean().item()
+            kdict[self.KEY_N_SCORE_SIG_STD] = np.std(
+                temp, mean=kdict[self.KEY_N_SCORE_SIG_MEAN], ddof=0
             ).item()
 
+            temp = np.abs(temp)
+            kdict[self.KEY_N_SCORE_ABS_MEAN] = temp.mean().item()
+            kdict[self.KEY_N_SCORE_ABS_STD] = np.std(
+                temp, mean=kdict[self.KEY_N_SCORE_ABS_MEAN], ddof=0
+            ).item()
+
+            kdict[self.KEY_N_SCORE_ABS_MAX] = max(
+                abs(kdict[self.KEY_N_SCORE_SIG_MIN]),
+                abs(kdict[self.KEY_N_SCORE_SIG_MAX]),
+            )
+
+            # Calculation of means and stds for class features
+            for j, kjtifdict in self.class_features[k].items():
+
+                temp = np.array(kjtifdict[self.KEY_N_T_MEAN])
+                kjtifdict[self.KEY_N_T_MEAN] = temp.mean().item()
+                kjtifdict[self.KEY_N_T_STD] = np.std(
+                    temp, mean=kjtifdict[self.KEY_N_T_MEAN], ddof=0
+                ).item()
+
+                temp = np.array(kjtifdict[self.KEY_N_I_MEAN])
+                kjtifdict[self.KEY_N_I_MEAN] = temp.mean().item()
+                kjtifdict[self.KEY_N_I_STD] = np.std(
+                    temp, mean=kjtifdict[self.KEY_N_I_MEAN], ddof=0
+                ).item()
+
+                temp = np.array(kjtifdict[self.KEY_N_F_MEAN])
+                kjtifdict[self.KEY_N_F_MEAN] = temp.mean().item()
+                kjtifdict[self.KEY_N_F_STD] = np.std(
+                    temp, mean=kjtifdict[self.KEY_N_F_MEAN], ddof=0
+                ).item()
+
+                temp = np.array(kjtifdict[self.KEY_N_SCORE_SIG_MEAN])
+                kjtifdict[self.KEY_N_SCORE_SIG_MEAN] = temp.mean().item()
+                kjtifdict[self.KEY_N_SCORE_SIG_STD] = np.std(
+                    temp, mean=kjtifdict[self.KEY_N_SCORE_SIG_MEAN], ddof=0
+                ).item()
+
+                temp = np.abs(temp)
+                kjtifdict[self.KEY_N_SCORE_ABS_MEAN] = temp.mean().item()
+                kjtifdict[self.KEY_N_SCORE_ABS_STD] = np.std(
+                    temp, mean=kjtifdict[self.KEY_N_SCORE_ABS_MEAN], ddof=0
+                ).item()
+
+                kjtifdict[self.KEY_N_SCORE_ABS_MAX] = max(
+                    abs(kjtifdict[self.KEY_N_SCORE_SIG_MIN]),
+                    abs(kjtifdict[self.KEY_N_SCORE_SIG_MAX]),
+                )
+
+        # Calculation of means and stds for features
         for j, jdict in self.features.items():
-            # Overall feature means and stds
-            temp = np.array(jdict[self.KEY_F_TIF_T_MEAN])
-            jdict[self.KEY_F_TIF_T_MEAN] = temp.mean().item()
-            jdict[self.KEY_F_TIF_T_STD] = np.std(
-                temp, mean=jdict[self.KEY_F_TIF_T_MEAN], ddof=0
+
+            temp = np.array(jdict[self.KEY_N_T_MEAN])
+            jdict[self.KEY_N_T_MEAN] = temp.mean().item()
+            jdict[self.KEY_N_T_STD] = np.std(
+                temp, mean=jdict[self.KEY_N_T_MEAN], ddof=0
             ).item()
 
-            temp = np.array(jdict[self.KEY_F_TIF_I_MEAN])
-            jdict[self.KEY_F_TIF_I_MEAN] = temp.mean().item()
-            jdict[self.KEY_F_TIF_I_STD] = np.std(
-                temp, mean=jdict[self.KEY_F_TIF_I_MEAN], ddof=0
+            temp = np.array(jdict[self.KEY_N_I_MEAN])
+            jdict[self.KEY_N_I_MEAN] = temp.mean().item()
+            jdict[self.KEY_N_I_STD] = np.std(
+                temp, mean=jdict[self.KEY_N_I_MEAN], ddof=0
             ).item()
 
-            temp = np.array(jdict[self.KEY_F_TIF_F_MEAN])
-            jdict[self.KEY_F_TIF_F_MEAN] = temp.mean().item()
-            jdict[self.KEY_F_TIF_F_STD] = np.std(
-                temp, mean=jdict[self.KEY_F_TIF_F_MEAN], ddof=0
+            temp = np.array(jdict[self.KEY_N_F_MEAN])
+            jdict[self.KEY_N_F_MEAN] = temp.mean().item()
+            jdict[self.KEY_N_F_STD] = np.std(
+                temp, mean=jdict[self.KEY_N_F_MEAN], ddof=0
             ).item()
 
-            temp = np.array(jdict[self.KEY_F_TIF_SCORE_MEAN])
-            jdict[self.KEY_F_TIF_SCORE_MEAN] = temp.mean().item()
-            jdict[self.KEY_F_TIF_SCORE_STD] = np.std(
-                temp, mean=jdict[self.KEY_F_TIF_SCORE_MEAN], ddof=0
+            temp = np.array(jdict[self.KEY_N_SCORE_SIG_MEAN])
+            jdict[self.KEY_N_SCORE_SIG_MEAN] = temp.mean().item()
+            jdict[self.KEY_N_SCORE_SIG_STD] = np.std(
+                temp, mean=jdict[self.KEY_N_SCORE_SIG_MEAN], ddof=0
             ).item()
+
+            temp = np.abs(temp)
+            jdict[self.KEY_N_SCORE_ABS_MEAN] = temp.mean().item()
+            jdict[self.KEY_N_SCORE_ABS_STD] = np.std(
+                temp, mean=jdict[self.KEY_N_SCORE_ABS_MEAN], ddof=0
+            ).item()
+
+            jdict[self.KEY_N_SCORE_ABS_MAX] = max(
+                abs(jdict[self.KEY_N_SCORE_SIG_MIN]),
+                abs(jdict[self.KEY_N_SCORE_SIG_MAX]),
+            )
 
 
 # ------------------------------

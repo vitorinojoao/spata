@@ -1,7 +1,7 @@
 This is SPATA
 =============
 
-A method to analyze the statistical patterns of tabular datasets and the decision boundaries of machine learning models.
+A method to analyze the statistical patterns of tabular datasets and the decision boundaries of ML models.
 
 -----
 
@@ -18,7 +18,7 @@ Install it from the Python Package Index: `https://pypi.org/project/spata <https
 How it works
 ------------
 
-A **SPATA Card** provides a domain-independent representation of any tabular dataset or ML model, in a systematic and deterministic manner.
+A **SPATA Card** creates a domain-independent representation of any tabular dataset or ML model, in a systematic and deterministic manner.
 
 Each feature (column) is mapped into a set of hierarchical **projections**, and all the data instances (rows) are summarized as **regions** of a discrete space.
 
@@ -32,7 +32,7 @@ It can be saved in the following JSON structure:
         "hexdigest": hash of base Card object,
         "subhexdigest": hash of base Card object,
         "version": str of package version,
-        "timestamp": int of creation timestamp,
+        "timestamp": int of UTC creation timestamp,
         "info": {
             "name": str,
             "granularity": int,
@@ -87,9 +87,9 @@ It can be saved in the following JSON structure:
 
 The analysis of the existing regions of a tabular dataset is provided in a **SPATA Data Card**, using its target labels.
 
-The analysis of all possible regions of an ML model's decision boundaries is provided in a **SPATA Model Card**, using its predictions for synthetic data instances.
+The analysis of all possible regions of an ML model's decision boundaries is provided in a **SPATA Model Card**, using its predictions for generated data instances.
 
-Since each **projection** of each **feature** can have a different effect across each **class**, individual neutrosophic Scores are calculated with Truth, Indeterminacy and Falsity values.
+Since each **projection** of each **feature** can have a different effect across each **class**, individual Neutrosophic Scores are calculated with Truth, Indeterminacy and Falsity values.
 
 New fields are added to the JSON structure:
 
@@ -100,30 +100,7 @@ New fields are added to the JSON structure:
         "subhexdigest": hash of DataCard or ModelCard object,
         "info": {
             "n_classes": int,
-            "n_instances_generated": int,
-            ...
-        },
-        "features": {
-            f1: {
-                "score_min": float,
-                "score_max": float,
-                "score_mean": float,
-                "score_std": float,
-                "truth_min": float,
-                "truth_max": float,
-                "truth_mean": float,
-                "truth_std": float,
-                "indeterminacy_min": float,
-                "indeterminacy_max": float,
-                "indeterminacy_mean": float,
-                "indeterminacy_std": float,
-                "falsity_min": float,
-                "falsity_max": float,
-                "falsity_mean": float,
-                "falsity_std": float,
-                ...
-            },
-            ...
+            "n_gen_instances": int,
         },
         "classes": {
             k1: {
@@ -133,31 +110,85 @@ New fields are added to the JSON structure:
                 "region_min": (p1, p1, ...),
                 "region_max": (p2, p2, ...),
                 "n_instances": int,
-                "n_instances_generated": int,
-                "score_min": float,
-                "score_max": float,
-                "score_mean": float,
-                "score_std": float,
-                "truth_min": float,
-                "truth_max": float,
+                "n_gen_instances": int,
+                "score_abs_mean": float,
+                "score_abs_std": float,
+                "score_abs_min": float,
+                "score_abs_max": float,
+                "score_sig_mean": float,
+                "score_sig_std": float,
+                "score_sig_min": float,
+                "score_sig_max": float,
                 "truth_mean": float,
                 "truth_std": float,
-                "indeterminacy_min": float,
-                "indeterminacy_max": float,
+                "truth_min": float,
+                "truth_max": float,
                 "indeterminacy_mean": float,
                 "indeterminacy_std": float,
-                "falsity_min": float,
-                "falsity_max": float,
+                "indeterminacy_min": float,
+                "indeterminacy_max": float,
                 "falsity_mean": float,
                 "falsity_std": float,
+                "falsity_min": float,
+                "falsity_max": float,
             },
             k2: { ... },
+            ...
+        },
+        "features": {
+            f1: {
+                "score_abs_mean": float,
+                "score_abs_std": float,
+                "score_abs_min": float,
+                "score_abs_max": float,
+                "score_sig_mean": float,
+                "score_sig_std": float,
+                "score_sig_min": float,
+                "score_sig_max": float,
+                "truth_mean": float,
+                "truth_std": float,
+                "truth_min": float,
+                "truth_max": float,
+                "indeterminacy_mean": float,
+                "indeterminacy_std": float,
+                "indeterminacy_min": float,
+                "indeterminacy_max": float,
+                "falsity_mean": float,
+                "falsity_std": float,
+                "falsity_min": float,
+                "falsity_max": float,
+                "class_features": {
+                    k1: {
+                        "score_abs_mean": float,
+                        "score_abs_std": float,
+                        "score_abs_min": float,
+                        "score_abs_max": float,
+                        "score_sig_mean": float,
+                        "score_sig_std": float,
+                        "score_sig_min": float,
+                        "score_sig_max": float,
+                        "truth_mean": float,
+                        "truth_std": float,
+                        "truth_min": float,
+                        "truth_max": float,
+                        "indeterminacy_mean": float,
+                        "indeterminacy_std": float,
+                        "indeterminacy_min": float,
+                        "indeterminacy_max": float,
+                        "falsity_mean": float,
+                        "falsity_std": float,
+                        "falsity_min": float,
+                        "falsity_max": float,
+                    },
+                    ...
+                },
+            },
             ...
         },
         "projections": {
             f1: {
                 p1: {
-                    "n_instances_generated": int,
+                    "n_gen_instances": int,
                     "class_projections": {
                         k1: {
                             "score": float,
@@ -168,7 +199,6 @@ New fields are added to the JSON structure:
                         k2: { ... },
                         ...
                     },
-                    ...
                 },
                 ...
             },
@@ -176,16 +206,15 @@ New fields are added to the JSON structure:
         },
         "regions": {
             (p1, p1, ...): {
-                "n_instances_generated": int,
+                "n_gen_instances": int,
                 "class_regions": {
                     k1: {
                         "n_instances": int,
-                        "n_instances_generated": int,
+                        "n_gen_instances": int,
                     },
                     k2: { ... },
                     ...
                 },
-                ...
             },
             ...
         }
@@ -196,7 +225,9 @@ New fields are added to the JSON structure:
 How to use
 ----------
 
-This package provides an optimized open-source implementation of SPATA, and a configurable Plotter object for interactive visualization:
+This package provides an optimized open-source implementation, relying on vectorized operations (numpy).
+
+It is fully configurable, supports parallel processing (joblib), and provides a Plotter object for interactive visualization (matplotlib):
 
 .. code:: python
 
@@ -211,37 +242,48 @@ You can create, save and visualize the cards:
 
     # Create a base card, with a custom granularity for the discrete space
     # Using X_train
-    b_card = Card(X_train, granularity=3, name="This is SPATA", n_jobs=False, keep_base=True)
+    b_card = Card(
+        X_train, granularity=3,
+        name="This is SPATA", fnames=None, fdtypes=None,
+        verbose=False, n_jobs=False,
+        keep_base=True,
+    )
 
     # Analyze the existing regions of a tabular dataset
     # Using y_train
-    d_card = DataCard(b_card, y_train, classification=True)
+    d_card = DataCard(
+        b_card, y=y_train,
+        classification=True, cnames=None,
+    )
     
     # Analyze all possible regions of a model's decision boundaries
     # Using model_predict_function
-    m_card = ModelCard(b_card, model_predict_function, classification=True)
+    m_card = ModelCard(
+        b_card, model_fn=model_predict_function, model_gen_quantity=9,
+        classification=True, cnames=None,
+    )
 
-    # Save in JSON files
+    # Save in a JSON structure
     b_json = b_card.save(filepath="./b_card.json")
     d_json = d_card.save(filepath="./d_card.json")
     m_json = m_card.save(filepath="./m_card.json")
 
-    # Visualize in charts, with specific features and/or classes
+    # Visualize in a chart, with specific feature indices and/or class indices
     b_fig = b_card.plot(plotter=None, features=None)
     d_fig = d_card.plot(plotter=None, features=None, classes=None)
     m_fig = m_card.plot(plotter=None, features=None, classes=None)
 
-You can filter a card's own regions, and also convert new data instances:
+You can filter a card's own regions, and convert new data instances:
 
 .. code:: python
 
-    # Filter regions, with specific features
+    # Filter Card regions, with specific feature indices
     uniques, inverse, counts = b_card.unique_regions(
         features=None,
         return_inverse=True, return_counts=True,
     )
 
-    # Filter regions, grouped per class, with specific features and/or classes
+    # Filter Card regions, per class, with specific feature indices and/or class indices
     uniques_per_k, inverse_per_k, counts_per_k = d_card.unique_class_regions(
         features=None, classes=None,
         return_inverse=True, return_counts=True,
@@ -251,7 +293,7 @@ You can filter a card's own regions, and also convert new data instances:
     # Using X_test
     new_regions = b_card.convert(X_test)
 
-    # Filter converted regions, grouped per class, with specific features and/or classes
+    # Filter converted regions, per class, with specific feature indices and/or class indices
     # Using y_test
     new_uniques_per_k, new_inverse_per_k, new_counts_per_k = d_card.unique_class_regions(
         features=None, classes=None,
@@ -259,17 +301,33 @@ You can filter a card's own regions, and also convert new data instances:
         return_inverse=True, return_counts=True,
     )
 
-You can perform reproducible synthetic data generation:
+You can perform reproducible synthetic data generation, and select relevant features:
 
 .. code:: python
 
     # Generate a full dataset, with all permutated projections
     gen_X_train = b_card.generate(b_card.permutate(), quantity=9, realistic=True)
-    
-    # Generate for a class, with its specific regions
-    gen_X_of_k0 = d_card.generate(d_card.class_regions[0], quantity=9, realistic=True)
+
+    # Generate for a specific class
+    # Using k class index
+    gen_X_train_of_k = d_card.generate(d_card.class_regions[k], quantity=9, realistic=True)
 
     # Generate for converted regions
+    # Using new_regions
     gen_X_test = b_card.generate(new_regions, quantity=9, realistic=True)
 
-Note: "class_projections" and "class_regions" dictionaries can be directly accessed as DataCard and ModelCard object attributes, but "n_instances_generated" fields are only available in ModelCard objects.
+    # Select features with highest mean of signed scores
+    # (only positive influence)
+    f_scores, f_k_scores, f_k_p_scores = m_card.select_features(
+        quantity=0.1, select_criteria="score_sig_mean", select_highest=True, 
+        return_by_class=True, return_by_projection=True,
+    )
+
+    # Select features with highest mean of absolute/unsigned scores
+    # (either positive or negative influence)
+    f_scores, f_k_scores, f_k_p_scores = m_card.select_features(
+        quantity=0.1, select_criteria="score_abs_mean", select_highest=True, 
+        return_by_class=True, return_by_projection=True,
+    )
+
+Note: "class_features", "class_projections" and "class_regions" dictionaries can be directly accessed as DataCard and ModelCard object attributes, but "n_gen_instances" fields are only available in ModelCard objects.
